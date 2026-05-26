@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+{% block title %}{{ run['title'] }}{% endblock %}
+{% block content %}
+<style>
+.run-layout { display: flex; gap: 1.5rem; }
+.run-main { flex: 1; }
+.run-sidebar { width: 300px; flex-shrink: 0; }
+@media (max-width: 900px) {
+    .run-layout { flex-direction: column; }
+    .run-sidebar { width: 100%; }
+}
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-role { padding: 10px 18px; background: var(--bg-secondary); color: var(--text); border: 2px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+.btn-role:hover { border-color: var(--accent); }
+.btn-role.selected { border-color: var(--accent); background: rgba(0,255,136,0.15); }
+.btn-class { padding: 8px 14px; background: var(--bg-secondary); color: var(--text); border: 2px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+.btn-class:hover { border-color: var(--accent); }
+.btn-class.selected { border-color: var(--accent); background: rgba(0,255,136,0.15); }
+.btn-join { padding: 10px 20px; background: var(--accent); color: #000; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 1rem; }
+.btn-join:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-icon { width: 24px; height: 24px; background: var(--border); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.5rem; color: var(--text-muted); }
+</style>
+<a href="{{ url_for('home') }}" class="back-link">← Back</a>
+<div class="run-layout">
+    <div class="run-main">
+        <div class="run-detail">
+            <div class="detail-header">
+                <h1 class="detail-title">{{ run['title'] }}</h1>
+                <span class="status open">{{ signups|length }} ENLISTED</span>
+                {% if session.role == 'admin' %}
+                <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn" style="background: var(--accent); color: #000; margin-left: 1rem;">Edit</a>
+                {% endif %}
+            </div>
+            
+            <p class="detail-desc">{{ run['description'] if run['description'] else 'No description provided.' }}</p>
+            
+            <div class="detail-meta">
+                <div class="meta-item">
+                    <div class="label">Realm Time (EU)</div>
+                    <div class="value">{{ run['date'] }}</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">Countdown</div>
+                    <div class="value" data-countdown="{{ run['date'] }}">Loading...</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">Tank Limit</div>
+                    <div class="value">{{ run['tank_limit'] if run['tank_limit'] else 2 }}</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">Healer Limit</div>
+                    <div class="value">{{ run['healer_limit'] if run['healer_limit'] else 2 }}</div>
+                </div>
+            </div>
+            
+            {% if session.user %}
+                {% if user_signup %}
+                <div class="signup-info">
+                    <h3>You are enlisted!</h3>
+                    <p><strong>Class:</strong> {{ user_signup['char_class'] }} — {{ user_signup['spec'] }}
+                    {% if user_signup.get('role_type') == 'tank' %} (Tank)
+                    {% elif user_signup.get('role_type') == 'healer' %} (Healer)
+                    {% elif user_signup.get('role_type') == 'backup' %} (Backup)
+                    {% elif user_signup.get('role_type') == 'loot' %} (Loot Body){% endif %}</p>
+                    <form method="post" style="margin-top: 1rem;">
+                        <input type="hidden" name="action" value="cancel">
+                        <button type="submit" class="btn btn-danger">Leave Raid</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="signup-form">
+                    <h3>Join the Raid</h3>
+                    <form method="post" id="signup-form">
+                        <input type="hidden" name="action" value="signup">
+                        <input type="hidden" name="role_type" id="role_type" value="">
+                        <input type="hidden" name="char_class" id="char_class" value="">
+                        <input type="hidden" name="spec" id="spec" value="">
+                        
+                        <div class="form-group">
+                            <label>Select Role</label>
+                            <div class="btn-group">
+                                <button type="button" class="btn-role" onclick="selectRole('healer')"><span class="btn-icon" id="icon-healer">IMG</span>Healer</button>
+                                <button type="button" class="btn-role" onclick="selectRole('dps')"><span class="btn-icon" id="icon-dps">IMG</span>DPS</button>
+                                <button type="button" class="btn-role" onclick="selectRole('tank')"><span class="btn-icon" id="icon-tank">IMG</span>Tank</button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" style="display: block;" id="class-select">
+                            <label>Select Class</label>
+                            <div class="btn-group" id="class-buttons"></div>
+                        </div>
+                        
+                        <div class="form-group" style="display: block;" id="spec-select">
+                            <label>Select Spec</label>
+                            <div class="btn-group" id="spec-buttons"></div>
+                        </div>
+                        
+                        <div class="form-group" style="display: block;" id="extra-roles">
+                            <label>Optional</label>
+                            <div class="btn-group">
+                                <button type="button" class="btn-role" onclick="selectExtraRole('backup')" style="font-size: 0.85rem;"><span class="btn-icon" id="icon-backup">IMG</span>Backup</button>
+                                <button type="button" class="btn-role" onclick="selectExtraRole('loot')" style="font-size: 0.85rem;"><span class="btn-icon" id="icon-loot">IMG</span>Loot Body</button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Note (optional)</label>
+                            <input type="text" name="note" placeholder="Any notes...">
+                        </div>
+                        <button type="submit" class="btn-join" id="join-btn" disabled>⚔️ Join Raid</button>
+                    </form>
+                </div>
+                {% endif %}
+            {% endif %}
+            
+            <div class="players-section">
+                <h3>Boosters ({{ dps_count }} DPS / {{ healer_count }} Healers / {{ tank_count }} Tanks)</h3>
+                {% if signups %}
+                <div class="players-list">
+                    {% for s in signups %}
+                    <div class="player-item" style="{% if s.get('final_roster') %}border-left: 3px solid var(--accent); background: rgba(0,255,136,0.1);{% endif %}">
+                        <span class="player-name">{% if s.get('final_roster') %}★ {% endif %}{{ s['username'] }}</span>
+                        <span class="player-class">{{ s['char_class'] }}</span>
+                        <span class="player-spec">{{ s['spec'] }}</span>
+                        {% if s.get('role_type') == 'backup' %}<span class="status-badge" style="background:orange;">BACKUP</span>
+                        {% elif s.get('role_type') == 'loot' %}<span class="status-badge" style="background:purple;">LB</span>
+                        {% elif s.get('role_type') == 'tank' %}<span class="status-badge" style="background:#00ff88;">TANK</span>
+                        {% elif s.get('role_type') == 'healer' %}<span class="status-badge" style="background:#00ccff;">HEALER</span>{% endif %}
+                        {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">ROSTER</span>{% endif %}
+                        {% if session.role == 'admin' %}
+                        <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], user_id=s['user_id']) }}" style="margin-left: auto;">
+                            <button type="submit" class="btn" style="background: var(--accent); color: #000; padding: 0.3rem 0.6rem; font-size: 0.75rem;">{% if s.get('final_roster') %}Remove{% else %}Add{% endif %}</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="color: var(--text-muted);">No players enlisted yet.</p>
+                {% endif %}
+            </div>
+            
+            <div class="players-section">
+                <h3>Loot Bodies (LB)</h3>
+                {% if signups %}
+                <div class="players-list">
+                    {% for s in signups %}
+                    {% if s.get('role_type') == 'loot' %}
+                    <div class="player-item" style="border-left: 3px solid purple;">
+                        <span class="player-name">{{ s['username'] }}</span>
+                        <span class="player-class">{{ s['char_class'] }}</span>
+                        <span class="player-spec">{{ s['spec'] }}</span>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="players-section">
+                <h3>Backup</h3>
+                {% if signups %}
+                <div class="players-list">
+                    {% for s in signups %}
+                    {% if s.get('role_type') == 'backup' %}
+                    <div class="player-item" style="border-left: 3px solid orange;">
+                        <span class="player-name">{{ s['username'] }}</span>
+                        <span class="player-class">{{ s['char_class'] }}</span>
+                        <span class="player-spec">{{ s['spec'] }}</span>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="run-sidebar">
+        <div class="run-detail" style="position: sticky; top: 90px;">
+            <h3 style="margin-bottom: 1rem; color: var(--accent);">★ Final Roster</h3>
+            {% if signups %}
+            {% set roster_count = 0 %}{% set roster_tanks = [] %}{% set roster_healers = [] %}{% set roster_dps = [] %}{% set roster_loot = [] %}
+            {% for s in signups %}
+                {% if s.get('final_roster') %}
+                    {% set roster_count = roster_count + 1 %}
+                    {% if s.get('role_type') == 'tank' %}{% set _ = roster_tanks.append(s) %}
+                    {% elif s.get('role_type') == 'healer' %}{% set _ = roster_healers.append(s) %}
+                    {% elif s.get('role_type') == 'loot' %}{% set _ = roster_loot.append(s) %}
+                    {% else %}{% set _ = roster_dps.append(s) %}{% endif %}
+                {% endif %}
+            {% endfor %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem;">
+                <div>
+                    <div class="player-item" style="background: rgba(0,255,136,0.15); padding: 0.3rem 0.5rem; font-size: 0.7rem; font-weight: bold; color: #00ff88;">TANKS</div>
+                    {% for s in roster_tanks %}
+                    <div class="player-item" style="border-left: 3px solid #00ff88; padding: 0.3rem 0.5rem; font-size: 0.75rem;{% if session.user and s.user_id == session.user_id %} background: rgba(255,215,0,0.3); box-shadow: 0 0 8px rgba(255,215,0,0.5);{% endif %}">
+                        <span>{{ s['username'] }}</span>
+                        <span style="opacity: 0.7; margin-left: 0.3rem;">{{ s['char_class'] }}</span>
+                        {% if session.role == 'admin' %}
+                        <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], user_id=s['user_id']) }}" style="margin-left: auto; display: inline;">
+                            <button type="submit" class="btn" style="background: var(--danger); padding: 0.1rem 0.3rem; font-size: 0.6rem;">X</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div>
+                    <div class="player-item" style="background: rgba(0,204,255,0.15); padding: 0.3rem 0.5rem; font-size: 0.7rem; font-weight: bold; color: #00ccff;">HEALERS</div>
+                    {% for s in roster_healers %}
+                    <div class="player-item" style="border-left: 3px solid #00ccff; padding: 0.3rem 0.5rem; font-size: 0.75rem;{% if session.user and s.user_id == session.user_id %} background: rgba(255,215,0,0.3); box-shadow: 0 0 8px rgba(255,215,0,0.5);{% endif %}">
+                        <span>{{ s['username'] }}</span>
+                        <span style="opacity: 0.7; margin-left: 0.3rem;">{{ s['char_class'] }}</span>
+                        {% if session.role == 'admin' %}
+                        <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], user_id=s['user_id']) }}" style="margin-left: auto; display: inline;">
+                            <button type="submit" class="btn" style="background: var(--danger); padding: 0.1rem 0.3rem; font-size: 0.6rem;">X</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div>
+                <div class="player-item" style="background: rgba(255,100,100,0.15); padding: 0.3rem 0.5rem; font-size: 0.7rem; font-weight: bold; color: #ff6464;">DPS</div>
+                {% for s in roster_dps %}
+                <div class="player-item" style="border-left: 3px solid #ff6464; padding: 0.3rem 0.5rem; font-size: 0.75rem;{% if session.user and s.user_id == session.user_id %} background: rgba(255,215,0,0.3); box-shadow: 0 0 8px rgba(255,215,0,0.5);{% endif %}">
+                    <span>{{ s['username'] }}</span>
+                    <span style="opacity: 0.7; margin-left: 0.3rem;">{{ s['char_class'] }}</span>
+                    {% if session.role == 'admin' %}
+                    <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], user_id=s['user_id']) }}" style="margin-left: auto; display: inline;">
+                        <button type="submit" class="btn" style="background: var(--danger); padding: 0.1rem 0.3rem; font-size: 0.6rem;">X</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% if roster_loot %}
+            <div style="margin-top: 0.5rem;">
+                <div class="player-item" style="background: rgba(180,50,180,0.15); padding: 0.3rem 0.5rem; font-size: 0.7rem; font-weight: bold; color: #c080ff;">LOOT BODIES</div>
+                {% for s in roster_loot %}
+                <div class="player-item" style="border-left: 3px solid #c080ff; padding: 0.3rem 0.5rem; font-size: 0.75rem;">
+                    <span>{{ s['username'] }}</span>
+                    <span style="opacity: 0.7; margin-left: 0.3rem;">{{ s['char_class'] }}</span>
+                    {% if session.role == 'admin' %}
+                    <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], user_id=s['user_id']) }}" style="margin-left: auto; display: inline;">
+                        <button type="submit" class="btn" style="background: var(--danger); padding: 0.1rem 0.3rem; font-size: 0.6rem;">X</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if roster_count == 0 %}
+            <p style="color: var(--text-muted); text-align: center;">Add boosters from the list</p>
+            {% endif %}
+            {% else %}
+            <p style="color: var(--text-muted); text-align: center;">No players yet</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script>
+function updateCountdowns() {
+    document.querySelectorAll('[data-countdown]').forEach(el => {
+        const raidDate = new Date(el.dataset.countdown);
+        raidDate.setHours(raidDate.getHours() + 1);
+        raidDate.setMinutes(raidDate.getMinutes() + 30);
+        const now = new Date();
+        const diff = raidDate - now;
+        if (diff <= 0) {
+            el.textContent = 'IN PROGRESS';
+            return;
+        }
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const days = Math.floor(hours / 24);
+        if (days > 0) { el.textContent = `${days}d ${hours % 24}h remaining`; }
+        else if (hours > 0) { el.textContent = `${hours}h remaining`; }
+        else { const mins = Math.floor(diff / (1000 * 60)); el.textContent = `${mins}m remaining`; }
+    });
+}
+updateCountdowns();
+setInterval(updateCountdowns, 60000);
+
+const specs = {{ specs|tojson }};
+const roleClasses = {{ role_classes|tojson }};
+const roleIcons = {{ role_icons|tojson }};
+const classIcons = {{ class_icons|tojson }};
+
+function loadIcons() {
+    ['healer', 'dps', 'tank', 'backup', 'loot'].forEach(role => {
+        const el = document.getElementById('icon-' + role);
+        if (el && roleIcons[role]) {
+            el.innerHTML = '<img src="/static/icons/' + roleIcons[role] + '" style="width:24px;height:24px;object-fit:contain;border-radius:4px;">';
+        }
+    });
+}
+
+function selectRole(role) {
+    // Find any button with onclick containing this role and select it
+    const buttons = document.querySelectorAll('.btn-role');
+    buttons.forEach(b => {
+        if (b.getAttribute('onclick').includes("'" + role + "'")) {
+            b.classList.add('selected');
+        } else {
+            b.classList.remove('selected');
+        }
+    });
+    document.getElementById('role_type').value = role;
+    const classBtns = document.getElementById('class-buttons');
+    classBtns.innerHTML = '';
+    (roleClasses[role] || []).forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = c;
+        btn.className = 'btn-class';
+        btn.onclick = function() { selectClass(c, this); };
+        classBtns.appendChild(btn);
+    });
+    document.getElementById('class-select').style.display = 'block';
+    document.getElementById('spec-select').style.display = 'none';
+    document.getElementById('join-btn').disabled = true;
+}
+function selectClass(cls, btn) {
+    document.querySelectorAll('.btn-class').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('char_class').value = cls;
+    const specBtns = document.getElementById('spec-buttons');
+    specBtns.innerHTML = '';
+    (specs[cls] || []).forEach(sp => {
+        const btn2 = document.createElement('button');
+        btn2.type = 'button';
+        btn2.textContent = sp;
+        btn2.className = 'btn-class';
+        btn2.onclick = function() { selectSpec(sp, this); };
+        specBtns.appendChild(btn2);
+    });
+    document.getElementById('spec-select').style.display = 'block';
+    document.getElementById('join-btn').disabled = true;
+}
+function selectSpec(sp, btn) {
+    document.querySelectorAll('.btn-class').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('spec').value = sp;
+    document.getElementById('join-btn').disabled = false;
+}
+function selectExtraRole(role) {
+    const current = document.getElementById('role_type').value;
+    const buttons = document.querySelectorAll('#extra-roles .btn-role');
+    buttons.forEach(b => b.classList.remove('selected'));
+    if (current === role) {
+        document.getElementById('role_type').value = '';
+    } else {
+        document.getElementById('role_type').value = role;
+        buttons.forEach(b => {
+            if (b.getAttribute('onclick').includes("'" + role + "'")) {
+                b.classList.add('selected');
+            }
+        });
+    }
+}
+document.addEventListener('DOMContentLoaded', loadIcons);
+</script>
+{% endblock %}

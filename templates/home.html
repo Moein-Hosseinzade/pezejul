@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><span>AVAILABLE</span> RAIDS</h1>
+</div>
+{% if runs %}
+<div class="runs-grid">
+    {% for run in runs %}
+    <div class="run-card">
+        <div class="run-header">
+            <h3 class="run-title">{{ run['title'] }}</h3>
+            <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                {% if run['user_signup_id'] %}
+                <span class="status open">✅ SIGNED UP</span>
+                {% endif %}
+                {% if run['user_final_roster'] %}
+                <span class="status full">ROSTER</span>
+                {% endif %}
+                <span class="status open">{{ run['current_players'] }} ENLISTED</span>
+            </div>
+        </div>
+        <p class="run-desc">{{ run['description'][:120] if run['description'] else 'No description provided.' }}</p>
+        <div class="run-meta">
+            <span>{{ run['date'] }}</span>
+            <span>{{ run['current_players'] }} BOOSTERS</span>
+        </div>
+        <a href="{{ url_for('run_detail', run_id=run['id']) }}" class="btn btn-primary">View Raid</a>
+        {% if session.role == 'admin' %}
+        <div class="admin-actions">
+            <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn btn-edit">✏️ Edit</a>
+            <form method="post" action="{{ url_for('archive_run', run_id=run['id']) }}">
+                <button type="submit" class="btn btn-archive">📦 Archive</button>
+            </form>
+            <form method="post" action="{{ url_for('delete_run', run_id=run['id']) }}" onsubmit="return confirm('Delete this raid?');">
+                <button type="submit" class="btn btn-delete">🗑️ Delete</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <div class="empty-icon">⚔</div>
+    <p>No raids scheduled yet.</p>
+</div>
+{% endif %}
+{% endblock %}

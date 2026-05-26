@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Create Run{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><span>NEW</span> OPERATION</h1>
+</div>
+<div class="auth-page" style="min-height: auto; padding: 0;">
+    <div class="auth-card" style="max-width: 550px;">
+        <h1>Schedule Raid</h1>
+        <form method="post">
+            <div class="form-group">
+                <label>Operation Name</label>
+                <input type="text" name="title" required placeholder="e.g., Mythic Vault of the Incarnates">
+            </div>
+            <div class="form-group">
+                <label>Mission Briefing</label>
+                <textarea name="description" rows="3" placeholder="Describe the raid objectives..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Deployment Time</label>
+                <input type="text" name="date" required placeholder="e.g., 05-10 20:00" pattern="\d{2}-\d{2} \d{2}:\d{2}">
+                <small style="color: var(--text-muted); font-size: 0.8rem;">Format: MM-DD HH:MM (24-hour)</small>
+            </div>
+            <div class="form-group">
+                <label>Tank Limit</label>
+                <input type="number" name="tank_limit" value="2" min="0" max="10">
+            </div>
+            <div class="form-group">
+                <label>Healer Limit</label>
+                <input type="number" name="healer_limit" value="2" min="0" max="10">
+            </div>
+            <button type="submit" class="btn btn-primary">Schedule</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

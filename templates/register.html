@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <h1>New Recruit</h1>
+        <form method="post">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username" required minlength="3" maxlength="50" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" required minlength="6" autocomplete="new-password">
+            </div>
+            <button type="submit" class="btn btn-primary">Enlist</button>
+        </form>
+        <p class="auth-link">
+            Already enlisted? <a href="{{ url_for('login') }}">Login</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

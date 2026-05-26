@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Archived Raids{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><span>ARCHIVED</span> RAIDS</h1>
+</div>
+{% if runs %}
+<div class="runs-grid">
+    {% for run in runs %}
+    <div class="run-card" style="opacity: 0.7;">
+        <div class="run-header">
+            <h3 class="run-title">{{ run['title'] }}</h3>
+            <span class="status full">ARCHIVED</span>
+        </div>
+        <p class="run-desc">{{ run['description'][:120] if run['description'] else 'No description provided.' }}</p>
+        <div class="run-meta">
+            <span>{{ run['date'] }}</span>
+            <span>{{ run['current_players'] }} BOOSTERS</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <div class="empty-icon">📦</div>
+    <p>No archived raids.</p>
+</div>
+{% endif %}
+{% endblock %}

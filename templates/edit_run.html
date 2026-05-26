@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Edit Run{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><span>EDIT</span> OPERATION</h1>
+</div>
+<div class="auth-page" style="min-height: auto; padding: 0;">
+    <div class="auth-card" style="max-width: 550px;">
+        <h1>{{ run['title'] }}</h1>
+        <form method="post">
+            <div class="form-group">
+                <label>Operation Name</label>
+                <input type="text" name="title" value="{{ run['title'] }}" required>
+            </div>
+            <div class="form-group">
+                <label>Mission Briefing</label>
+                <textarea name="description" rows="3">{{ run['description'] }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Deployment Time</label>
+                <input type="text" name="date" value="{{ run['date'] }}" required placeholder="MM-DD HH:MM">
+            </div>
+            <div class="form-group">
+                <label>Tank Limit</label>
+                <input type="number" name="tank_limit" value="{{ run['tank_limit'] if run['tank_limit'] else 2 }}" min="0" max="10">
+            </div>
+            <div class="form-group">
+                <label>Healer Limit</label>
+                <input type="number" name="healer_limit" value="{{ run['healer_limit'] if run['healer_limit'] else 2 }}" min="0" max="10">
+            </div>
+            <button type="submit" class="btn btn-primary">Update</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
