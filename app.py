@@ -3,6 +3,7 @@ import sqlite3
 import hashlib
 from flask import Flask, render_template, request, redirect, url_for, session, g, flash
 from functools import wraps
+from collections import defaultdict
 import os
 from datetime import datetime
 
@@ -67,9 +68,9 @@ SPEC_ICONS = {
     'Discipline': 'discipline.png', 'Shadow': 'shadow.png',
     'Blood': 'blood.png', 'Frost': 'frost.png', 'Unholy': 'unholy.png',
     'Elemental': 'elemental.png', 'Enhancement': 'enhancement.png', 'Restoration': 'restoration.png',
-    'Arcane': 'arcane.png', 'Fire': 'fire.png', 'Frost': 'frost_mage.png',
+    'Arcane': 'arcane.png', 'Fire': 'fire.png',
     'Affliction': 'affliction.png', 'Demonology': 'demonology.png', 'Destruction': 'destruction.png',
-    'Brewmaster': 'brewandmaster.png', 'Mistweaver': 'mistweaver.png', 'Windwalker': 'windwalker.png',
+    'Brewmaster': 'brewmaster.png', 'Mistweaver': 'mistweaver.png', 'Windwalker': 'windwalker.png',
     'Balance': 'balance.png', 'Feral': 'feral.png', 'Guardian': 'guardian.png',
     'Havoc': 'havoc.png', 'Vengeance': 'vengeance.png', 'Devourer': 'devourer.png',
     'Augmentation': 'augmentation.png', 'Devastation': 'devastation.png', 'Preservation': 'preservation.png'
@@ -105,6 +106,30 @@ def init_db():
             conn.execute('ALTER TABLE boost_runs ADD COLUMN healer_limit INTEGER DEFAULT 2')
         except:
             pass
+        try:
+            conn.execute('ALTER TABLE signups ADD COLUMN item_level INTEGER DEFAULT 0')
+        except:
+            pass
+        schema = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='signups'").fetchone()
+        if schema and 'UNIQUE(user_id, boost_run_id)' in schema[0]:
+            conn.execute('''CREATE TABLE signups_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                boost_run_id INTEGER NOT NULL,
+                char_class TEXT NOT NULL,
+                spec TEXT NOT NULL,
+                note TEXT,
+                role_type TEXT DEFAULT 'dps',
+                status TEXT DEFAULT 'signed',
+                final_roster INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )''')
+            conn.execute('''INSERT INTO signups_new
+                (id, user_id, boost_run_id, char_class, spec, note, role_type, status, final_roster, created_at)
+                SELECT id, user_id, boost_run_id, char_class, spec, note, role_type, status, final_roster, created_at
+                FROM signups''')
+            conn.execute('DROP TABLE signups')
+            conn.execute('ALTER TABLE signups_new RENAME TO signups')
         conn.commit()
         conn.close()
         return
@@ -137,6 +162,7 @@ def init_db():
         role_type TEXT DEFAULT 'dps',
         status TEXT DEFAULT 'signed',
         final_roster INTEGER DEFAULT 0,
+        item_level INTEGER DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(user_id, boost_run_id)
     )''')
@@ -176,14 +202,12 @@ def home():
     runs = db.execute('''
         SELECT br.*,
             (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
-            su.id as user_signup_id,
-            su.final_roster as user_final_roster
+            (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
+            (SELECT final_roster FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_final_roster
         FROM boost_runs br
-        LEFT JOIN signups su
-            ON su.boost_run_id = br.id AND su.user_id = ?
         WHERE br.archived = 0
         ORDER BY date ASC
-    ''', (user_id,)).fetchall()
+    ''', (user_id, user_id)).fetchall()
     return render_template('home.html', runs=runs)
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -326,24 +350,30 @@ def run_detail(run_id):
         action = request.form.get('action')
         
         if action == 'signup':
-            char_class = request.form['char_class']
-            spec = request.form['spec']
+            classes = request.form.getlist('char_class')
+            specs = request.form.getlist('spec')
+            roles = request.form.getlist('role_type')
+            ilevels = request.form.getlist('item_level')
             note = request.form.get('note', '')
-            role_type = request.form.get('role_type', 'dps')
-            
-            try:
-                db.execute('''INSERT INTO signups (user_id, boost_run_id, char_class, spec, note, role_type) 
-                          VALUES (?, ?, ?, ?, ?, ?)''',
-                         (session['user_id'], run_id, char_class, spec, note, role_type))
-                db.commit()
-                flash('Joined raid!')
-            except sqlite3.IntegrityError:
-                flash('Already signed up')
-        
-        elif action == 'cancel':
-            db.execute('DELETE FROM signups WHERE user_id = ? AND boost_run_id = ?', (session['user_id'], run_id))
+            for i, (char_class, spec, role_type) in enumerate(zip(classes, specs, roles)):
+                if char_class and spec and role_type:
+                    ilvl = int(ilevels[i]) if i < len(ilevels) and ilevels[i].isdigit() else 0
+                    db.execute('''INSERT INTO signups (user_id, boost_run_id, char_class, spec, note, role_type, item_level)
+                              VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                             (session['user_id'], run_id, char_class, spec, note, role_type, ilvl))
             db.commit()
-            flash('Left raid')
+            flash('Signup added!')
+
+        elif action == 'cancel':
+            signup_id = request.form.get('signup_id')
+            signup = db.execute('SELECT final_roster FROM signups WHERE id = ? AND user_id = ?',
+                               (signup_id, session['user_id'])).fetchone()
+            if signup and signup['final_roster']:
+                flash('You are on the final roster — only an admin can remove you.')
+            elif signup:
+                db.execute('DELETE FROM signups WHERE id = ?', (signup_id,))
+                db.commit()
+                flash('Signup removed')
         
         return redirect(url_for('run_detail', run_id=run_id))
     
@@ -354,42 +384,56 @@ def run_detail(run_id):
         WHERE s.boost_run_id = ?
     ''', (run_id,)).fetchall()
     
-    current_signup = db.execute(
-        'SELECT * FROM signups WHERE user_id = ? AND boost_run_id = ?',
+    user_signups = db.execute(
+        'SELECT * FROM signups WHERE user_id = ? AND boost_run_id = ? ORDER BY id ASC',
         (session['user_id'], run_id)
-    ).fetchone()
-    
+    ).fetchall()
+
     signups_list = [dict(s) for s in signups]
-    current_signup_dict = dict(current_signup) if current_signup else None
+    user_signups_list = [dict(s) for s in user_signups]
     run_dict = dict(run)
-    
+
+    # Group signups by player so admin can see all roles per person
+    signup_map = defaultdict(list)
+    for s in signups_list:
+        signup_map[s['user_id']].append(s)
+    seen = set()
+    grouped_signups = []
+    for s in signups_list:
+        if s['user_id'] not in seen:
+            seen.add(s['user_id'])
+            grouped_signups.append({
+                'user_id': s['user_id'],
+                'username': s['username'],
+                'signups': signup_map[s['user_id']]
+            })
+
     tank_current = sum(1 for s in signups_list if s.get('role_type') == 'tank')
     healer_current = sum(1 for s in signups_list if s.get('role_type') == 'healer')
     dps_current = len(signups_list) - tank_current - healer_current
-    
-    return render_template('run_detail.html', run=run_dict, signups=signups_list, 
-                     user_signup=current_signup_dict, classes=WOW_CLASSES, specs=WOW_SPECS,
+
+    return render_template('run_detail.html', run=run_dict, signups=signups_list,
+                     grouped_signups=grouped_signups,
+                     user_signups=user_signups_list, classes=WOW_CLASSES, specs=WOW_SPECS,
                      role_classes=ROLE_CLASSES, role_icons=ROLE_ICONS, class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS,
                      tank_count=tank_current, healer_count=healer_current, dps_count=dps_current)
 
-@app.route('/roster/<int:run_id>/<int:user_id>', methods=['POST'])
+@app.route('/roster/<int:run_id>/<int:signup_id>', methods=['POST'])
 @admin_required
-def toggle_final_roster(run_id, user_id):
+def toggle_final_roster(run_id, signup_id):
     db = get_db()
-    signup = db.execute('SELECT final_roster FROM signups WHERE boost_run_id = ? AND user_id = ?', 
-                     (run_id, user_id)).fetchone()
+    signup = db.execute('SELECT final_roster FROM signups WHERE id = ?', (signup_id,)).fetchone()
     if signup:
         new_status = 0 if signup['final_roster'] else 1
-        db.execute('UPDATE signups SET final_roster = ? WHERE boost_run_id = ? AND user_id = ?',
-                  (new_status, run_id, user_id))
+        db.execute('UPDATE signups SET final_roster = ? WHERE id = ?', (new_status, signup_id))
         db.commit()
     return redirect(url_for('run_detail', run_id=run_id))
 
-@app.route('/remove/<int:run_id>/<int:user_id>', methods=['POST'])
+@app.route('/remove/<int:run_id>/<int:signup_id>', methods=['POST'])
 @admin_required
-def remove_signup(run_id, user_id):
+def remove_signup(run_id, signup_id):
     db = get_db()
-    db.execute('DELETE FROM signups WHERE boost_run_id = ? AND user_id = ?', (run_id, user_id))
+    db.execute('DELETE FROM signups WHERE id = ?', (signup_id,))
     db.commit()
     flash('Member removed')
     return redirect(url_for('run_detail', run_id=run_id))
