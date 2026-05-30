@@ -307,28 +307,27 @@ def close_connection(exception):
 def home():
     db = get_db()
     user_id = session.get('user_id')
-    is_admin = session.get('role') == 'admin'
-    today = datetime.now().strftime('%Y-%m-%d')
-    if is_admin:
-        runs = db.execute('''
-            SELECT br.*,
-                (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
-                (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
-                (SELECT MAX(final_roster) FROM signups WHERE boost_run_id = br.id AND user_id = ?) as user_final_roster
-            FROM boost_runs br
-            WHERE br.archived = 0
-            ORDER BY date ASC
-        ''', (user_id, user_id)).fetchall()
-    else:
-        runs = db.execute('''
-            SELECT br.*,
-                (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
-                (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
-                (SELECT MAX(final_roster) FROM signups WHERE boost_run_id = br.id AND user_id = ?) as user_final_roster
-            FROM boost_runs br
-            WHERE br.archived = 0 AND SUBSTR(br.date, 1, 10) >= ?
-            ORDER BY date ASC
-        ''', (user_id, user_id, today)).fetchall()
+    # All users see all non-archived raids regardless of date.
+    # To re-enable past-raid hiding for non-admins, restore the if/else below
+    # and remove the single query that follows it:
+    #
+    # is_admin = session.get('role') == 'admin'
+    # today = datetime.now().strftime('%Y-%m-%d')
+    # if is_admin:
+    #     runs = db.execute('''...WHERE br.archived = 0 ORDER BY date ASC''', (user_id, user_id)).fetchall()
+    # else:
+    #     runs = db.execute('''...WHERE br.archived = 0 AND SUBSTR(br.date, 1, 10) >= ?
+    #                          ORDER BY date ASC''', (user_id, user_id, today)).fetchall()
+
+    runs = db.execute('''
+        SELECT br.*,
+            (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
+            (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
+            (SELECT MAX(final_roster) FROM signups WHERE boost_run_id = br.id AND user_id = ?) as user_final_roster
+        FROM boost_runs br
+        WHERE br.archived = 0
+        ORDER BY date ASC
+    ''', (user_id, user_id)).fetchall()
 
     # Group runs by date (YYYY-MM-DD) into per-day sections
     grouped = []
