@@ -3,6 +3,9 @@ Nakama.zip
 # Claude Code
 .claude/
 
+# User uploaded avatars
+static/avatars/
+
 # SQLite database (local data, not for version control)
 *.db
 wowraids.db

@@ -7,7 +7,8 @@
 .profile-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem; position: relative; overflow: hidden; }
 .profile-card::before { content:''; position:absolute; top:0; left:0; width:4px; height:100%; background: var(--gradient); }
 .profile-header { display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; }
-.profile-avatar { width:64px; height:64px; border-radius:50%; background: var(--gradient); display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:700; color:#000; }
+.profile-avatar { width:80px; height:80px; border-radius:50%; background: var(--gradient); display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:700; color:#000; overflow:hidden; flex-shrink:0; }
+.profile-avatar img { width:100%; height:100%; object-fit:cover; }
 .profile-info h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
 .profile-info .meta { color: var(--text-muted); font-size:0.85rem; }
 .char-card { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 0.6rem; border-left: 3px solid var(--accent); }
@@ -30,7 +31,13 @@
     <div>
         <div class="profile-card" style="margin-bottom:1.5rem;">
             <div class="profile-header">
-                <div class="profile-avatar">{{ profile_user['username'][0]|upper }}</div>
+                <div class="profile-avatar">
+                    {% if profile_user.get('avatar') %}
+                    <img src="/static/avatars/{{ profile_user['avatar'] }}" alt="{{ profile_user['username'] }}" onerror="this.style.display='none'">
+                    {% else %}
+                    {{ profile_user['username'][0]|upper }}
+                    {% endif %}
+                </div>
                 <div class="profile-info">
                     <h1>{{ profile_user['username'] }}</h1>
                     <div class="meta">
@@ -52,6 +59,78 @@
                 {% endif %}
             </form>
             {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="profile-card" style="margin-bottom:1.5rem;">
+            <h3 style="margin-bottom:1rem;">🔗 Social &amp; Game Tags</h3>
+            {% set has_any = profile_user.get('discord_tag') or profile_user.get('oblivion_tag') or profile_user.get('dawn_tag') %}
+            {% if not is_own and not has_any %}
+            <p style="color:var(--text-muted); font-size:0.85rem; text-align:center;">No tags set.</p>
+            {% else %}
+            {% if not is_own %}
+            <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                {% if profile_user.get('discord_tag') %}
+                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid #5865F2;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#5865F2; min-width:70px;">DISCORD</span>
+                    <span style="font-weight:500;">{{ profile_user['discord_tag'] }}</span>
+                </div>
+                {% endif %}
+                {% if profile_user.get('oblivion_tag') %}
+                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid #ff6600;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ff6600; min-width:70px;">OBLIVION</span>
+                    <span style="font-weight:500;">{{ profile_user['oblivion_tag'] }}</span>
+                </div>
+                {% endif %}
+                {% if profile_user.get('dawn_tag') %}
+                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid #00ccff;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#00ccff; min-width:70px;">DAWN</span>
+                    <span style="font-weight:500;">{{ profile_user['dawn_tag'] }}</span>
+                </div>
+                {% endif %}
+                {% if profile_user.get('sheba_number') %}
+                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid #ffc800;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ffc800; min-width:70px;">SHEBA</span>
+                    <span style="font-weight:500; font-family:monospace; letter-spacing:0.5px;">{{ profile_user['sheba_number'] }}</span>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <form method="post" action="{{ url_for('update_social') }}" style="display:flex; flex-direction:column; gap:0.6rem;">
+                <div style="display:flex; align-items:center; gap:0.7rem;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#5865F2; min-width:70px;">DISCORD</span>
+                    <input type="text" name="discord_tag" value="{{ profile_user.get('discord_tag') or '' }}" placeholder="YourTag#0000"
+                           style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.9rem;">
+                </div>
+                <div style="display:flex; align-items:center; gap:0.7rem;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ff6600; min-width:70px;">OBLIVION</span>
+                    <input type="text" name="oblivion_tag" value="{{ profile_user.get('oblivion_tag') or '' }}" placeholder="In-game tag"
+                           style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.9rem;">
+                </div>
+                <div style="display:flex; align-items:center; gap:0.7rem;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#00ccff; min-width:70px;">DAWN</span>
+                    <input type="text" name="dawn_tag" value="{{ profile_user.get('dawn_tag') or '' }}" placeholder="In-game tag"
+                           style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.9rem;">
+                </div>
+                <div style="display:flex; align-items:center; gap:0.7rem;">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ffc800; min-width:70px;">SHEBA</span>
+                    <input type="text" name="sheba_number" value="{{ profile_user.get('sheba_number') or '' }}" placeholder="IR000000000000000000000000"
+                           style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.9rem; font-family:monospace;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-compact" style="margin-top:0.2rem;">Save Tags</button>
+            </form>
+            {% endif %}
+            {% endif %}
+
+            {% if is_own %}
+            <div style="margin-top:1.2rem; border-top:1px solid var(--border); padding-top:1rem;">
+                <div style="font-size:0.78rem; font-weight:700; letter-spacing:1px; color:var(--text-muted); margin-bottom:0.6rem;">PROFILE PICTURE</div>
+                <form method="post" action="{{ url_for('upload_avatar') }}" enctype="multipart/form-data" style="display:flex; align-items:center; gap:0.7rem; flex-wrap:wrap;">
+                    <input type="file" name="avatar" accept="image/*" required
+                           style="flex:1; min-width:0; padding:0.4rem 0.6rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.82rem;">
+                    <button type="submit" class="btn btn-primary btn-compact" style="margin-top:0; white-space:nowrap;">Upload</button>
+                </form>
+            </div>
             {% endif %}
         </div>
 

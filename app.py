@@ -11,6 +11,9 @@ app = Flask(__name__)
 app.secret_key = 'nakama-secret-key-dev'
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'wowraids.db')
+AVATAR_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'avatars')
+os.makedirs(AVATAR_FOLDER, exist_ok=True)
+ALLOWED_AVATAR_EXT = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 WOW_CLASSES = ['Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Death Knight', 
                'Shaman', 'Mage', 'Warlock', 'Monk', 'Druid', 'Demon Hunter', 'Evoker']
@@ -128,6 +131,26 @@ def init_db():
             pass
         try:
             conn.execute('ALTER TABLE boost_runs ADD COLUMN attendance TEXT')
+        except:
+            pass
+        try:
+            conn.execute('ALTER TABLE users ADD COLUMN discord_tag TEXT')
+        except:
+            pass
+        try:
+            conn.execute('ALTER TABLE users ADD COLUMN oblivion_tag TEXT')
+        except:
+            pass
+        try:
+            conn.execute('ALTER TABLE users ADD COLUMN dawn_tag TEXT')
+        except:
+            pass
+        try:
+            conn.execute('ALTER TABLE users ADD COLUMN avatar TEXT')
+        except:
+            pass
+        try:
+            conn.execute('ALTER TABLE users ADD COLUMN sheba_number TEXT')
         except:
             pass
         conn.execute('''CREATE TABLE IF NOT EXISTS characters (
@@ -629,7 +652,7 @@ def profile(user_id=None):
     if not is_own and session.get('role') != 'admin':
         flash('Admin only')
         return redirect(url_for('profile'))
-    user = db.execute('SELECT id, username, role, created_at FROM users WHERE id = ?', (target_id,)).fetchone()
+    user = db.execute('SELECT id, username, role, created_at, discord_tag, oblivion_tag, dawn_tag, avatar, sheba_number FROM users WHERE id = ?', (target_id,)).fetchone()
     if not user:
         flash('User not found')
         return redirect(url_for('home'))
@@ -808,6 +831,43 @@ def change_password():
     db.execute('UPDATE users SET password = ? WHERE id = ?', (hash_password(new), session['user_id']))
     db.commit()
     flash('Password changed!')
+    return redirect(url_for('profile'))
+
+@app.route('/profile/social', methods=['POST'])
+@login_required
+def update_social():
+    discord = request.form.get('discord_tag', '').strip()
+    oblivion = request.form.get('oblivion_tag', '').strip()
+    dawn = request.form.get('dawn_tag', '').strip()
+    sheba = request.form.get('sheba_number', '').strip()
+    db = get_db()
+    db.execute('UPDATE users SET discord_tag = ?, oblivion_tag = ?, dawn_tag = ?, sheba_number = ? WHERE id = ?',
+               (discord or None, oblivion or None, dawn or None, sheba or None, session['user_id']))
+    db.commit()
+    flash('Profile updated!')
+    return redirect(url_for('profile'))
+
+@app.route('/profile/avatar', methods=['POST'])
+@login_required
+def upload_avatar():
+    f = request.files.get('avatar')
+    if not f or f.filename == '':
+        flash('No file selected')
+        return redirect(url_for('profile'))
+    ext = f.filename.rsplit('.', 1)[-1].lower() if '.' in f.filename else ''
+    if ext not in ALLOWED_AVATAR_EXT:
+        flash('Invalid file type — use PNG, JPG, GIF or WEBP')
+        return redirect(url_for('profile'))
+    filename = f'avatar_{session["user_id"]}.{ext}'
+    # remove old avatar files for this user regardless of extension
+    for old in os.listdir(AVATAR_FOLDER):
+        if old.startswith(f'avatar_{session["user_id"]}.'):
+            os.remove(os.path.join(AVATAR_FOLDER, old))
+    f.save(os.path.join(AVATAR_FOLDER, filename))
+    db = get_db()
+    db.execute('UPDATE users SET avatar = ? WHERE id = ?', (filename, session['user_id']))
+    db.commit()
+    flash('Avatar updated!')
     return redirect(url_for('profile'))
 
 if __name__ == '__main__':
