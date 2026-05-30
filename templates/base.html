@@ -143,6 +143,64 @@
             color: var(--text-muted);
             font-size: 0.85rem;
         }
+
+        .notif-wrapper {
+            position: relative;
+        }
+        .notif-trigger {
+            display: flex; align-items: center; gap: 0.4rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        .notif-trigger:hover { color: var(--text-primary); }
+        .notif-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: var(--accent); color: #000;
+            font-size: 0.65rem; font-weight: 800;
+            min-width: 18px; height: 18px;
+            border-radius: 9px; padding: 0 4px;
+            animation: badgePop 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        @keyframes badgePop {
+            0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); }
+        }
+        .notif-dropdown {
+            display: none;
+            position: absolute; top: 100%; right: 0;
+            padding-top: 14px;
+            min-width: 300px; max-width: 360px;
+            z-index: 200;
+        }
+        .notif-dropdown-inner {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+            overflow: hidden;
+        }
+        .notif-wrapper:hover .notif-dropdown,
+        .notif-wrapper.open .notif-dropdown { display: block; }
+        .notif-header {
+            padding: 0.6rem 1rem; font-size: 0.72rem; font-weight: 700;
+            letter-spacing: 1px; color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,255,136,0.06);
+        }
+        .notif-item {
+            display: block; padding: 0.7rem 1rem;
+            border-bottom: 1px solid var(--border);
+            text-decoration: none; color: var(--text);
+            transition: background 0.2s;
+        }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item:hover { background: var(--bg-secondary); }
+        .notif-item-title { font-weight: 600; font-size: 0.88rem; margin-bottom: 0.2rem; }
+        .notif-item-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 0.6rem; flex-wrap: wrap; }
+        .notif-item-char { color: var(--accent); font-weight: 600; }
+        .notif-empty { padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.82rem; }
         
         .container {
             max-width: 1600px;
@@ -702,7 +760,37 @@
             <a href="{{ url_for('home') }}" class="brand">NAKAMA</a>
             <div class="nav-links">
                 {% if session.user %}
-                    <a href="{{ url_for('profile') }}" class="nav-link">👤 Profile ({{ session.user }})</a>
+                    <div class="notif-wrapper" id="notif-wrapper">
+                        <a href="{{ url_for('profile') }}" class="notif-trigger">
+                            👤 {{ session.user }}
+                            {% if roster_notification_count > 0 %}
+                            <span class="notif-badge">{{ roster_notification_count }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="notif-dropdown">
+                            <div class="notif-dropdown-inner">
+                            <div class="notif-header">★ YOU'RE ON THE ROSTER</div>
+                            {% if roster_notifications %}
+                                {% for n in roster_notifications %}
+                                <a href="{{ url_for('run_detail', run_id=n['id']) }}" class="notif-item">
+                                    <div class="notif-item-title">{{ n['title'] }}</div>
+                                    <div class="notif-item-meta">
+                                        <span>{{ n['date'] }}</span>
+                                        {% set diff = n['difficulty'] if n['difficulty'] else 'Heroic' %}
+                                        {% if diff == 'Mythic' %}<span style="color:#ff3366;">🔥 Mythic</span>
+                                        {% elif diff == 'Normal' %}<span style="color:#6bff8a;">🟢 Normal</span>
+                                        {% else %}<span style="color:#00ccff;">⚔️ Heroic</span>{% endif %}
+                                        <span class="notif-item-char">{{ n['char_name'] or n['char_class'] }} · {{ n['spec'] }}</span>
+                                        <span style="color:{% if n['role_type']=='tank' %}#00ff88{% elif n['role_type']=='healer' %}#00ccff{% else %}#ff6464{% endif %};">{{ n['role_type'].upper() }}</span>
+                                    </div>
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                                <div class="notif-empty">Not on any roster yet</div>
+                            {% endif %}
+                            </div>
+                        </div>
+                    </div>
                     {% if session.role == 'admin' %}
                         <a href="{{ url_for('users_list') }}" class="nav-link">Users</a>
                         <a href="{{ url_for('create_run') }}" class="nav-link" style="color: var(--accent);">+ New Run</a>
@@ -717,6 +805,20 @@
         </div>
     </nav>
     
+    <script>
+    (function() {
+        const w = document.getElementById('notif-wrapper');
+        if (!w) return;
+        w.addEventListener('click', function(e) {
+            if (e.target.closest('a.notif-item')) return;
+            e.stopPropagation();
+            w.classList.toggle('open');
+        });
+        document.addEventListener('click', function() {
+            if (w) w.classList.remove('open');
+        });
+    })();
+    </script>
     <div class="container">
         {% with messages = get_flashed_messages() %}
             {% if messages %}

@@ -282,6 +282,21 @@ def weekly_conflict(db, user_id, char_name, run_id, difficulty, week):
             return dict(r)
     return None
 
+@app.context_processor
+def inject_roster_notifications():
+    if 'user_id' not in session:
+        return {'roster_notifications': [], 'roster_notification_count': 0}
+    db = get_db()
+    rows = db.execute('''
+        SELECT br.id, br.title, br.date, br.difficulty,
+               s.char_name, s.char_class, s.spec, s.role_type
+        FROM signups s JOIN boost_runs br ON s.boost_run_id = br.id
+        WHERE s.user_id = ? AND s.final_roster = 1 AND br.archived = 0
+        ORDER BY br.date ASC
+    ''', (session['user_id'],)).fetchall()
+    notifs = [dict(r) for r in rows]
+    return {'roster_notifications': notifs, 'roster_notification_count': len(notifs)}
+
 @app.teardown_appcontext
 def close_connection(exception):
     db = getattr(g, '_database', None)
@@ -299,7 +314,7 @@ def home():
             SELECT br.*,
                 (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
                 (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
-                (SELECT final_roster FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_final_roster
+                (SELECT MAX(final_roster) FROM signups WHERE boost_run_id = br.id AND user_id = ?) as user_final_roster
             FROM boost_runs br
             WHERE br.archived = 0
             ORDER BY date ASC
@@ -309,7 +324,7 @@ def home():
             SELECT br.*,
                 (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
                 (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
-                (SELECT final_roster FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_final_roster
+                (SELECT MAX(final_roster) FROM signups WHERE boost_run_id = br.id AND user_id = ?) as user_final_roster
             FROM boost_runs br
             WHERE br.archived = 0 AND SUBSTR(br.date, 1, 10) >= ?
             ORDER BY date ASC
