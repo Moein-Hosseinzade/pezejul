@@ -1,1 +1,17 @@
 Nakama.zip
+
+# SQLite database (local data, not for version control)
+*.db
+wowraids.db
+Database backup/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Local helper scripts
+check_db.py
+repair_db.py

@@ -145,7 +145,7 @@
         }
         
         .container {
-            max-width: 1300px;
+            max-width: 1600px;
             margin: 0 auto;
             padding: 3rem 1.5rem;
         }
@@ -679,6 +679,21 @@
             .nav-links { gap: 1rem; }
         }
     </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <style>
+        /* Brand-color overrides for flatpickr dark theme */
+        .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange,
+        .flatpickr-day.selected:focus, .flatpickr-day.selected:hover {
+            background: var(--accent); border-color: var(--accent); color: #000;
+        }
+        .flatpickr-day.today { border-color: var(--accent); }
+        .flatpickr-day:hover { background: rgba(0,255,136,0.15); }
+        .flatpickr-calendar { background: var(--bg-card); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg { fill: var(--accent); }
+        input.flatpickr-input { cursor: pointer; }
+    </style>
     {% block extra %}{% endblock %}
 </head>
 <body>
@@ -687,8 +702,9 @@
             <a href="{{ url_for('home') }}" class="brand">NAKAMA</a>
             <div class="nav-links">
                 {% if session.user %}
-                    <span class="user-greeting">Welcome, {{ session.user }}</span>
+                    <a href="{{ url_for('profile') }}" class="nav-link">👤 Profile ({{ session.user }})</a>
                     {% if session.role == 'admin' %}
+                        <a href="{{ url_for('users_list') }}" class="nav-link">Users</a>
                         <a href="{{ url_for('create_run') }}" class="nav-link" style="color: var(--accent);">+ New Run</a>
                         <a href="{{ url_for('archived_runs') }}" class="nav-link">Archived</a>
                     {% endif %}

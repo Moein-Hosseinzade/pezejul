@@ -27,12 +27,39 @@
         <div class="run-detail">
             <div class="detail-header">
                 <h1 class="detail-title">{{ run['title'] }}</h1>
+                {% set diff = run['difficulty'] if run['difficulty'] else 'Heroic' %}
+                {% if diff == 'Mythic' %}
+                <span class="status" style="background:rgba(255,51,102,0.15); color:#ff3366; border:1px solid rgba(255,51,102,0.4);">🔥 MYTHIC</span>
+                {% elif diff == 'Normal' %}
+                <span class="status" style="background:rgba(107,255,138,0.15); color:#6bff8a; border:1px solid rgba(107,255,138,0.4);">🟢 NORMAL</span>
+                {% else %}
+                <span class="status" style="background:rgba(0,204,255,0.15); color:#00ccff; border:1px solid rgba(0,204,255,0.4);">⚔️ HEROIC</span>
+                {% endif %}
                 <span class="status open">{{ signups|length }} ENLISTED</span>
                 {% if session.role == 'admin' %}
                 <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn" style="background: var(--accent); color: #000; margin-left: 1rem;">Edit</a>
                 {% endif %}
             </div>
             
+            {% if session.role == 'admin' %}
+            <div style="background: var(--bg-secondary); border:1px solid var(--border); border-left:3px solid #ffc800; border-radius:8px; padding:1rem 1.2rem; margin-bottom:1.5rem;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.6rem;">
+                    <h3 style="font-size:0.95rem; letter-spacing:0.5px; color:#ffc800; margin:0;">📋 Attendance / Announcement</h3>
+                    <span style="font-size:0.7rem; color:var(--text-muted);">Admin-only editor · visible to all</span>
+                </div>
+                <form method="post" action="{{ url_for('update_attendance', run_id=run['id']) }}" style="margin:0;">
+                    <textarea name="attendance" rows="4" placeholder="Add notes, attendance info, or announcements for this raid..."
+                              style="width:100%; padding:0.7rem 0.9rem; background:var(--bg-primary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:inherit; font-size:0.9rem; resize:vertical;">{{ run['attendance'] or '' }}</textarea>
+                    <button type="submit" class="btn btn-primary" style="margin-top:0.5rem; padding:0.45rem 0.9rem; font-size:0.75rem;">💾 Save Attendance</button>
+                </form>
+            </div>
+            {% elif run['attendance'] %}
+            <div style="background: var(--bg-secondary); border:1px solid var(--border); border-left:3px solid #ffc800; border-radius:8px; padding:1rem 1.2rem; margin-bottom:1.5rem;">
+                <h3 style="font-size:0.85rem; letter-spacing:1px; color:#ffc800; margin:0 0 0.5rem 0;">📋 ATTENDANCE / ANNOUNCEMENT</h3>
+                <div style="color:var(--text); white-space:pre-wrap; font-size:0.95rem; line-height:1.5;">{{ run['attendance'] }}</div>
+            </div>
+            {% endif %}
+
             <p class="detail-desc">{{ run['description'] if run['description'] else 'No description provided.' }}</p>
             
             <div class="detail-meta">
@@ -60,7 +87,7 @@
                     <h3>Your Signups</h3>
                     {% for s in user_signups %}
                     <div style="display: flex; align-items: center; gap: 1rem; padding: 0.6rem 0.8rem; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 0.4rem; border-left: 3px solid {% if s.get('final_roster') %}var(--accent){% else %}var(--border){% endif %};">
-                        <span style="flex: 1;"><strong>{{ s['char_class'] }}</strong> — {{ s['spec'] }}
+                        <span style="flex: 1;">{% if s.get('char_name') %}<span style="color:var(--accent); font-weight:700;">{{ s['char_name'] }}</span> · {% endif %}<strong>{{ s['char_class'] }}</strong> — {{ s['spec'] }}
                         {% if s.get('role_type') == 'tank' %} <span style="color:#00ff88;">(Tank)</span>
                         {% elif s.get('role_type') == 'healer' %} <span style="color:#00ccff;">(Healer)</span>
                         {% elif s.get('role_type') == 'backup' %} <span style="color:orange;">(Backup)</span>
@@ -82,6 +109,13 @@
 
                     <h3 style="margin-top: 1.2rem;">{% if user_signups %}Add More Signups{% else %}Join the Raid{% endif %}</h3>
 
+                    {% if not user_characters %}
+                    <div style="padding: 1.2rem; background:var(--bg-secondary); border-radius:8px; border-left:3px solid orange;">
+                        <p style="margin-bottom:0.6rem;">You don't have any characters saved yet.</p>
+                        <a href="{{ url_for('profile') }}" class="btn btn-primary" style="margin-top:0; padding:0.5rem 1rem; font-size:0.85rem;">⚔️ Add your characters first</a>
+                    </div>
+                    {% else %}
+
                     <div id="selection-list" style="margin-bottom: 1rem;"></div>
 
                     <form method="post" id="signup-form">
@@ -89,51 +123,56 @@
                         <div id="hidden-inputs"></div>
 
                         <div class="form-group">
-                            <label>Select Role</label>
+                            <label>Sign as</label>
                             <div class="btn-group">
-                                <button type="button" class="btn-role" onclick="selectRole('healer')"><span class="btn-icon" id="icon-healer">IMG</span>Healer</button>
-                                <button type="button" class="btn-role" onclick="selectRole('dps')"><span class="btn-icon" id="icon-dps">IMG</span>DPS</button>
-                                <button type="button" class="btn-role" onclick="selectRole('tank')"><span class="btn-icon" id="icon-tank">IMG</span>Tank</button>
+                                <button type="button" class="btn-role selected" id="mode-normal" onclick="setSignMode('normal')">Normal</button>
+                                <button type="button" class="btn-role" id="mode-backup" onclick="setSignMode('backup')"><span class="btn-icon" id="icon-backup">IMG</span>Backup</button>
+                                <button type="button" class="btn-role" id="mode-loot" onclick="setSignMode('loot')"><span class="btn-icon" id="icon-loot">IMG</span>Loot Body</button>
+                            </div>
+                            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.4rem;">Click a spec below — it'll be added using this mode.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Your Characters · click a spec to add</label>
+                            <div id="char-roster" style="display:flex; flex-direction:column; gap:0.6rem;">
+                                {% for c in user_characters %}
+                                <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; padding:0.7rem 0.9rem;">
+                                    <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.5rem;">
+                                        {% if class_icons.get(c['char_class']) %}
+                                        <img src="/static/icons/{{ class_icons[c['char_class']] }}" style="width:28px;height:28px;border-radius:4px;" onerror="this.style.display='none'">
+                                        {% endif %}
+                                        <div style="flex:1;">
+                                            <div style="font-weight:600;">{{ c['char_name'] }}{% if c['realm'] %} <span style="color:var(--text-muted); font-weight:400; font-size:0.78rem;">· {{ c['realm'] }}</span>{% endif %}</div>
+                                            <div style="font-size:0.75rem; color:var(--text-muted);">
+                                                <span style="color:var(--accent);">{{ c['char_class'] }}</span>{% if c['item_level'] %} · <span style="color:var(--accent);">{{ c['item_level'] }} ilvl</span>{% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                        {% for sp in c['spec'].split(',') %}{% set sp = sp.strip() %}{% if sp %}
+                                            {% set role = spec_to_role.get(sp, 'dps') %}
+                                            <button type="button" class="btn-class"
+                                                onclick="addFromCharacter('{{ c['char_name'] }}', '{{ c['char_class'] }}', '{{ sp }}', '{{ role }}', {{ c['item_level'] or 0 }})"
+                                                style="display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 10px; min-width:70px;">
+                                                {% set spec_icon = spec_icons.get(c['char_class'] ~ ':' ~ sp, spec_icons.get(sp)) %}{% if spec_icon %}<img src="/static/icons/{{ spec_icon }}" style="width:28px;height:28px;border-radius:3px;" onerror="this.style.display='none'">{% endif %}
+                                                <span style="font-size:0.74rem;">{{ sp }}</span>
+                                                <span style="font-size:0.6rem; color:{% if role=='tank' %}#00ff88{% elif role=='healer' %}#00ccff{% else %}#ff6464{% endif %};">{{ role.upper() }}</span>
+                                            </button>
+                                        {% endif %}{% endfor %}
+                                    </div>
+                                </div>
+                                {% endfor %}
                             </div>
                         </div>
 
-                        <div class="form-group" style="display: block;" id="class-select">
-                            <label>Select Class</label>
-                            <div class="btn-group" id="class-buttons"></div>
+                        <div class="form-group">
+                            <label>Note (optional, applies to all signups)</label>
+                            <input type="text" id="note-input" name="note" placeholder="Any notes...">
                         </div>
 
-                        <div class="form-group" style="display: block;" id="spec-select">
-                            <label>Select Spec</label>
-                            <div class="btn-group" id="spec-buttons"></div>
-                        </div>
-
-                        <div class="form-group" style="display: block;" id="extra-roles">
-                            <label>Optional</label>
-                            <div class="btn-group">
-                                <button type="button" class="btn-role" onclick="selectExtraRole('backup')" style="font-size: 0.85rem;"><span class="btn-icon" id="icon-backup">IMG</span>Backup</button>
-                                <button type="button" class="btn-role" onclick="selectExtraRole('loot')" style="font-size: 0.85rem;"><span class="btn-icon" id="icon-loot">IMG</span>Loot Body</button>
-                            </div>
-                        </div>
-
-                        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-                            <div class="form-group" style="flex:1; min-width:120px;">
-                                <label>Item Level</label>
-                                <input type="number" id="ilvl-input" min="0" max="999" placeholder="e.g. 639" style="width:100%;">
-                            </div>
-                            <div class="form-group" style="flex:2; min-width:160px;">
-                                <label>Note (optional)</label>
-                                <input type="text" id="note-input" placeholder="Any notes...">
-                            </div>
-                        </div>
-
-                        <div style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; margin-top: 0.5rem;">
-                            <button type="button" class="btn" id="add-btn" onclick="addToSelection()" disabled
-                                style="background: var(--border); color: var(--text); border: 2px solid var(--border);">
-                                + Add to Selection
-                            </button>
-                            <button type="submit" class="btn-join" id="join-btn" disabled>⚔️ Join Raid</button>
-                        </div>
+                        <button type="submit" class="btn-join" id="join-btn" disabled>⚔️ Join Raid</button>
                     </form>
+                    {% endif %}
                 </div>
             {% endif %}
             
@@ -144,13 +183,18 @@
                     {% for group in grouped_signups %}
                     <div style="border-radius:8px; overflow:hidden; border:1px solid var(--border);">
                         <div style="display:flex; align-items:center; padding:0.4rem 0.7rem; background:var(--bg-secondary); gap:0.5rem;">
+                            {% if session.role == 'admin' %}
+                            <a href="{{ url_for('profile', user_id=group['user_id']) }}" class="player-name" style="font-weight:600; color:var(--text); text-decoration:none; border-bottom:1px dashed var(--text-muted);">{{ group['username'] }}</a>
+                            {% else %}
                             <span class="player-name" style="font-weight:600;">{{ group['username'] }}</span>
+                            {% endif %}
                             {% if group['signups']|length > 1 %}
                             <span style="font-size:0.7rem; color:var(--accent); font-weight:600;">{{ group['signups']|length }} roles</span>
                             {% endif %}
                         </div>
                         {% for s in group['signups'] %}
                         <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
+                            {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:var(--accent); min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
                             <span style="min-width:95px; font-size:0.85rem; color:var(--text);">{{ s['char_class'] }}</span>
                             <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
                             {% if s.get('item_level') %}<span style="font-size:0.75rem; color:var(--accent); margin-left:0.3rem;">{{ s['item_level'] }} ilvl</span>{% endif %}
@@ -185,6 +229,7 @@
                     {% if s.get('role_type') == 'loot' %}
                     <div class="player-item" style="border-left: 3px solid purple;">
                         <span class="player-name">{{ s['username'] }}</span>
+                        {% if s.get('char_name') %}<span style="color:var(--accent); font-size:0.82rem; font-weight:600;">{{ s['char_name'] }}</span>{% endif %}
                         <span class="player-class">{{ s['char_class'] }}</span>
                         <span class="player-spec">{{ s['spec'] }}</span>
                     </div>
@@ -202,6 +247,7 @@
                     {% if s.get('role_type') == 'backup' %}
                     <div class="player-item" style="border-left: 3px solid orange;">
                         <span class="player-name">{{ s['username'] }}</span>
+                        {% if s.get('char_name') %}<span style="color:var(--accent); font-size:0.82rem; font-weight:600;">{{ s['char_name'] }}</span>{% endif %}
                         <span class="player-class">{{ s['char_class'] }}</span>
                         <span class="player-spec">{{ s['spec'] }}</span>
                     </div>
@@ -234,6 +280,7 @@
                 {% for s in players %}
                 <div class="player-item" style="border-left: 3px solid {{ color }}; padding: 0.3rem 0.5rem; font-size: 0.8rem;">
                     <span style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:110px;">{{ s['username'] }}</span>
+                    {% if s.get('char_name') %}<span style="color:{{ color }}; font-size:0.72rem; font-weight:600; margin-left:0.2rem; white-space:nowrap;">{{ s['char_name'] }}</span>{% endif %}
                     <span style="opacity:0.6; font-size:0.72rem; margin-left:0.3rem; white-space:nowrap;">{{ s['char_class'] }}</span>
                     {% if session.role == 'admin' %}
                     <form method="post" action="{{ url_for('toggle_final_roster', run_id=run_id, signup_id=s['id']) }}" style="margin-left:auto; flex-shrink:0;">
@@ -281,17 +328,13 @@ function updateCountdowns() {
 updateCountdowns();
 setInterval(updateCountdowns, 60000);
 
-const specs = {{ specs|tojson }};
-const roleClasses = {{ role_classes|tojson }};
 const roleIcons = {{ role_icons|tojson }};
-const classIcons = {{ class_icons|tojson }};
-const specIcons = {{ spec_icons|tojson }};
-
-let currentRole = '', currentClass = '', currentSpec = '';
+const roleColors = { tank: '#00ff88', healer: '#00ccff', dps: '#ff6464', backup: 'orange', loot: '#c080ff' };
+let signMode = 'normal';
 let selections = [];
 
 function loadIcons() {
-    ['healer', 'dps', 'tank', 'backup', 'loot'].forEach(role => {
+    ['backup', 'loot'].forEach(role => {
         const el = document.getElementById('icon-' + role);
         if (el && roleIcons[role]) {
             el.innerHTML = '<img src="/static/icons/' + roleIcons[role] + '" style="width:24px;height:24px;object-fit:contain;border-radius:4px;">';
@@ -299,99 +342,18 @@ function loadIcons() {
     });
 }
 
-function resetPicker() {
-    currentRole = ''; currentClass = ''; currentSpec = '';
-    document.querySelectorAll('.btn-role').forEach(b => b.classList.remove('selected'));
-    document.querySelectorAll('.btn-class').forEach(b => b.classList.remove('selected'));
-    document.getElementById('class-buttons').innerHTML = '';
-    document.getElementById('spec-buttons').innerHTML = '';
-    document.getElementById('add-btn').disabled = true;
-}
-
-function makeIconBtn(label, iconFile, className, onclickFn) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = className;
-    btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 10px;min-width:72px;';
-    btn.onclick = onclickFn;
-    if (iconFile) {
-        const img = document.createElement('img');
-        img.src = '/static/icons/' + iconFile;
-        img.alt = label;
-        img.style.cssText = 'width:36px;height:36px;object-fit:contain;border-radius:4px;';
-        img.onerror = function() { this.style.display = 'none'; };
-        btn.appendChild(img);
-    }
-    const txt = document.createElement('span');
-    txt.textContent = label;
-    txt.style.cssText = 'font-size:0.78rem;line-height:1.2;text-align:center;';
-    btn.appendChild(txt);
-    return btn;
-}
-
-function selectRole(role) {
-    currentRole = role; currentClass = ''; currentSpec = '';
-    document.querySelectorAll('.btn-role').forEach(b => {
-        b.classList.toggle('selected', b.getAttribute('onclick').includes("'" + role + "'"));
+function setSignMode(mode) {
+    signMode = mode;
+    ['normal','backup','loot'].forEach(m => {
+        const el = document.getElementById('mode-' + m);
+        if (el) el.classList.toggle('selected', m === mode);
     });
-    const classBtns = document.getElementById('class-buttons');
-    classBtns.innerHTML = '';
-    (roleClasses[role] || []).forEach(c => {
-        classBtns.appendChild(makeIconBtn(c, classIcons[c] || null, 'btn-class', function() { selectClass(c, this); }));
-    });
-    document.getElementById('spec-buttons').innerHTML = '';
-    document.getElementById('add-btn').disabled = true;
 }
 
-function selectClass(cls, btn) {
-    currentClass = cls; currentSpec = '';
-    document.querySelectorAll('.btn-class').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-    const specBtns = document.getElementById('spec-buttons');
-    specBtns.innerHTML = '';
-    (specs[cls] || []).forEach(sp => {
-        specBtns.appendChild(makeIconBtn(sp, specIcons[sp] || null, 'btn-class', function() { selectSpec(sp, this); }));
-    });
-    document.getElementById('add-btn').disabled = true;
-}
-
-function selectSpec(sp, btn) {
-    document.querySelectorAll('#spec-buttons .btn-class').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-    currentSpec = sp;
-    document.getElementById('add-btn').disabled = false;
-}
-
-function selectExtraRole(role) {
-    const buttons = document.querySelectorAll('#extra-roles .btn-role');
-    if (currentRole === role) {
-        currentRole = '';
-        buttons.forEach(b => b.classList.remove('selected'));
-    } else {
-        currentRole = role;
-        buttons.forEach(b => b.classList.toggle('selected', b.getAttribute('onclick').includes("'" + role + "'")));
-    }
-    if (currentRole && currentClass && currentSpec) document.getElementById('add-btn').disabled = false;
-}
-
-const roleColors = { tank: '#00ff88', healer: '#00ccff', dps: '#ff6464', backup: 'orange', loot: '#c080ff' };
-
-function addToSelection() {
-    if (!currentRole || !currentClass || !currentSpec) return;
-    const ilvlEl = document.getElementById('ilvl-input');
-    const ilvl = parseInt(ilvlEl.value) || 0;
-    if (ilvl <= 0) {
-        ilvlEl.style.borderColor = 'var(--danger)';
-        ilvlEl.placeholder = 'Required!';
-        ilvlEl.focus();
-        return;
-    }
-    ilvlEl.style.borderColor = '';
-    ilvlEl.placeholder = 'e.g. 639';
-    selections.push({ role: currentRole, cls: currentClass, spec: currentSpec, ilvl });
+function addFromCharacter(charName, charClass, spec, naturalRole, ilvl) {
+    const role = signMode === 'normal' ? naturalRole : signMode;
+    selections.push({ charName, cls: charClass, spec, role, ilvl: ilvl || 0 });
     renderSelections();
-    resetPicker();
-    ilvlEl.value = '';
 }
 
 function removeSelection(i) {
@@ -409,10 +371,11 @@ function renderSelections() {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;align-items:center;gap:0.8rem;padding:0.5rem 0.8rem;background:var(--bg-secondary);border-radius:8px;margin-bottom:0.35rem;border-left:3px solid ' + color;
         const ilvlText = s.ilvl ? ' <span style="color:var(--accent);font-size:0.75rem;">' + s.ilvl + ' ilvl</span>' : '';
-        row.innerHTML = '<span style="flex:1"><strong>' + s.cls + '</strong> — ' + s.spec + ilvlText + ' <span style="color:' + color + ';font-size:0.8rem;">(' + s.role.toUpperCase() + ')</span></span>' +
+        const nameText = s.charName ? '<strong>' + s.charName + '</strong> · ' : '';
+        row.innerHTML = '<span style="flex:1">' + nameText + s.cls + ' — ' + s.spec + ilvlText + ' <span style="color:' + color + ';font-size:0.8rem;">(' + s.role.toUpperCase() + ')</span></span>' +
             '<button type="button" onclick="removeSelection(' + i + ')" style="background:var(--danger);color:#fff;border:none;border-radius:4px;padding:0.2rem 0.5rem;cursor:pointer;font-size:0.8rem;">✕</button>';
         list.appendChild(row);
-        [['char_class', s.cls], ['spec', s.spec], ['role_type', s.role], ['item_level', s.ilvl || 0]].forEach(([name, val]) => {
+        [['char_name', s.charName || ''], ['char_class', s.cls], ['spec', s.spec], ['role_type', s.role], ['item_level', s.ilvl || 0]].forEach(([name, val]) => {
             const inp = document.createElement('input');
             inp.type = 'hidden'; inp.name = name; inp.value = val;
             hidden.appendChild(inp);

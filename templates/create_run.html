@@ -17,10 +17,67 @@
                 <textarea name="description" rows="3" placeholder="Describe the raid objectives..."></textarea>
             </div>
             <div class="form-group">
-                <label>Deployment Time</label>
-                <input type="text" name="date" required placeholder="e.g., 05-10 20:00" pattern="\d{2}-\d{2} \d{2}:\d{2}">
-                <small style="color: var(--text-muted); font-size: 0.8rem;">Format: MM-DD HH:MM (24-hour)</small>
+                <label>Difficulty</label>
+                <div style="display:flex; gap:0.6rem;">
+                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center; transition:all 0.2s;" data-diff="Normal">
+                        <input type="radio" name="difficulty" value="Normal" style="display:none;" onchange="updateDiffLabels()">
+                        <span style="font-weight:600;">🟢 Normal</span>
+                    </label>
+                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--accent); border-radius:6px; text-align:center; transition:all 0.2s;" data-diff="Heroic">
+                        <input type="radio" name="difficulty" value="Heroic" checked style="display:none;" onchange="updateDiffLabels()">
+                        <span style="color:var(--accent); font-weight:600;">⚔️ Heroic</span>
+                    </label>
+                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center; transition:all 0.2s;" data-diff="Mythic">
+                        <input type="radio" name="difficulty" value="Mythic" style="display:none;" onchange="updateDiffLabels()">
+                        <span style="font-weight:600;">🔥 Mythic</span>
+                    </label>
+                </div>
             </div>
+            <script>
+            const DIFF_COLORS = { Normal: '#6bff8a', Heroic: 'var(--accent)', Mythic: '#ff3366' };
+            function updateDiffLabels() {
+                const chosen = document.querySelector('input[name="difficulty"]:checked').value;
+                document.querySelectorAll('[data-diff]').forEach(lbl => {
+                    const d = lbl.dataset.diff;
+                    const active = d === chosen;
+                    lbl.style.borderColor = active ? DIFF_COLORS[d] : 'var(--border)';
+                    lbl.querySelector('span').style.color = active ? DIFF_COLORS[d] : 'var(--text)';
+                });
+            }
+            updateDiffLabels();
+            </script>
+            <div class="form-group">
+                <label>Deployment Time</label>
+                <input type="text" id="date-picker" placeholder="📅 Click to pick date & time" required readonly
+                       style="cursor:pointer; background:var(--bg-secondary);">
+                <input type="hidden" name="date" id="date-hidden">
+                <small style="color: var(--text-muted); font-size: 0.8rem;">Click the field to open a calendar</small>
+            </div>
+            <script>
+            (function () {
+                const hidden = document.getElementById('date-hidden');
+                flatpickr('#date-picker', {
+                    enableTime: true,
+                    time_24hr: true,
+                    dateFormat: 'Y-m-d H:i',
+                    altInput: true,
+                    altFormat: 'D, M j Y · H:i',
+                    minDate: 'today',
+                    defaultHour: 19,
+                    defaultMinute: 0,
+                    minuteIncrement: 15,
+                    onChange: function (selectedDates) {
+                        if (!selectedDates.length) { hidden.value = ''; return; }
+                        const d = selectedDates[0];
+                        const mm = String(d.getMonth() + 1).padStart(2, '0');
+                        const dd = String(d.getDate()).padStart(2, '0');
+                        const hh = String(d.getHours()).padStart(2, '0');
+                        const mi = String(d.getMinutes()).padStart(2, '0');
+                        hidden.value = `${mm}-${dd} ${hh}:${mi}`;
+                    }
+                });
+            })();
+            </script>
             <div class="form-group">
                 <label>Tank Limit</label>
                 <input type="number" name="tank_limit" value="2" min="0" max="10">

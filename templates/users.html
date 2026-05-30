@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}All Users{% endblock %}
+{% block content %}
+<style>
+.user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.user-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; transition: all 0.3s ease; text-decoration: none; color: inherit; display: flex; align-items: center; gap: 1rem; }
+.user-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,255,136,0.12); }
+.user-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--gradient); display:flex; align-items:center; justify-content:center; font-size:1.3rem; font-weight:700; color:#000; flex-shrink:0; }
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-weight: 600; font-size: 1rem; }
+.user-stats { color: var(--text-muted); font-size: 0.78rem; display: flex; gap: 0.6rem; margin-top: 0.2rem; }
+.search-box { width: 100%; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.95rem; margin-bottom: 1.5rem; }
+.search-box:focus { outline: none; border-color: var(--accent); }
+</style>
+
+<div class="page-header">
+    <h1 class="page-title"><span>ALL</span> USERS</h1>
+    <span class="status open">{{ users|length }} TOTAL</span>
+</div>
+
+<input type="text" class="search-box" id="search" placeholder="Search by username..." oninput="filterUsers()">
+
+<div class="user-grid" id="user-grid">
+    {% for u in users %}
+    <a href="{{ url_for('profile', user_id=u['id']) }}" class="user-card" data-name="{{ u['username']|lower }}">
+        <div class="user-avatar">{{ u['username'][0]|upper }}</div>
+        <div class="user-info">
+            <div class="user-name">
+                {{ u['username'] }}
+                {% if u['role'] == 'admin' %}<span style="color:var(--accent); font-size:0.7rem; margin-left:0.3rem;">★ ADMIN</span>{% endif %}
+            </div>
+            <div class="user-stats">
+                <span>⚔️ {{ u['char_count'] }} chars</span>
+                <span>📋 {{ u['signup_count'] }} signups</span>
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+
+<script>
+function filterUsers() {
+    const q = document.getElementById('search').value.toLowerCase().trim();
+    document.querySelectorAll('.user-card').forEach(c => {
+        c.style.display = c.dataset.name.includes(q) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

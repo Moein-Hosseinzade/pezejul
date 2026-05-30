@@ -1,45 +1,81 @@
 {% extends "base.html" %}
 {% block title %}Home{% endblock %}
 {% block content %}
+<style>
+.day-section { margin-bottom: 2.5rem; }
+.day-header { display: flex; align-items: baseline; gap: 0.8rem; padding-bottom: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.day-name { font-size: 1.4rem; font-weight: 700; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.day-date { color: var(--text-muted); font-size: 0.85rem; letter-spacing: 0.5px; }
+.day-count { margin-left: auto; color: var(--text-muted); font-size: 0.78rem; }
+.day-runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; }
+.day-runs .run-card { padding: 0.9rem 1rem; }
+.day-runs .run-title { font-size: 0.95rem; line-height: 1.35; }
+.day-runs .run-desc { font-size: 0.8rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.day-runs .run-meta { font-size: 0.78rem; gap: 0.8rem; padding-top: 0.6rem; }
+.day-runs .btn { margin-top: 0.6rem; padding: 0.45rem 0.7rem; font-size: 0.72rem; letter-spacing: 0.5px; }
+.day-runs .admin-actions { margin-top: 0.4rem; gap: 0.3rem; }
+.day-runs .admin-actions .btn { padding: 0.3rem 0.45rem; font-size: 0.68rem; }
+@media (max-width: 600px) {
+    .day-runs { grid-template-columns: 1fr; }
+}
+</style>
+
 <div class="page-header">
     <h1 class="page-title"><span>AVAILABLE</span> RAIDS</h1>
 </div>
-{% if runs %}
-<div class="runs-grid">
-    {% for run in runs %}
-    <div class="run-card">
-        <div class="run-header">
-            <h3 class="run-title">{{ run['title'] }}</h3>
-            <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
-                {% if run['user_signup_id'] %}
-                <span class="status open">✅ SIGNED UP</span>
+
+{% if grouped_runs %}
+    {% for group in grouped_runs %}
+    <div class="day-section">
+        <div class="day-header">
+            <span class="day-name">{{ group['day_name'] or 'Unknown' }}</span>
+            <span class="day-date">{{ group['date_pretty'] }}</span>
+            <span class="day-count">{{ group['runs']|length }} raid{{ 's' if group['runs']|length != 1 else '' }}</span>
+        </div>
+
+        <div class="day-runs">
+            {% for run in group['runs'] %}
+            {% set diff = run['difficulty'] if run['difficulty'] else 'Heroic' %}
+            <div class="run-card">
+                <div class="run-header">
+                    <h3 class="run-title">
+                        {{ run['title'] }}
+                        {% if diff == 'Mythic' %}
+                        <span style="font-size:0.6rem; padding:0.12rem 0.35rem; background:rgba(255,51,102,0.2); color:#ff3366; border:1px solid rgba(255,51,102,0.4); border-radius:3px; letter-spacing:1px; margin-left:0.3rem; vertical-align:middle; white-space:nowrap;">🔥 MYTHIC</span>
+                        {% elif diff == 'Normal' %}
+                        <span style="font-size:0.6rem; padding:0.12rem 0.35rem; background:rgba(107,255,138,0.2); color:#6bff8a; border:1px solid rgba(107,255,138,0.4); border-radius:3px; letter-spacing:1px; margin-left:0.3rem; vertical-align:middle; white-space:nowrap;">🟢 NM</span>
+                        {% else %}
+                        <span style="font-size:0.6rem; padding:0.12rem 0.35rem; background:rgba(0,204,255,0.2); color:#00ccff; border:1px solid rgba(0,204,255,0.4); border-radius:3px; letter-spacing:1px; margin-left:0.3rem; vertical-align:middle; white-space:nowrap;">⚔️ HC</span>
+                        {% endif %}
+                    </h3>
+                </div>
+                <div style="display:flex; gap:0.3rem; align-items:center; flex-wrap:wrap; margin-top:0.4rem; margin-bottom:0.6rem;">
+                    {% if run['user_signup_id'] %}<span class="status open" style="font-size:0.6rem; padding:0.15rem 0.4rem;">✅ SIGNED</span>{% endif %}
+                    {% if run['user_final_roster'] %}<span class="status full" style="font-size:0.6rem; padding:0.15rem 0.4rem;">★ ROSTER</span>{% endif %}
+                    <span class="status open" style="font-size:0.6rem; padding:0.15rem 0.4rem;">{{ run['current_players'] }} ENLISTED</span>
+                </div>
+                <p class="run-desc">{{ run['description'][:90] if run['description'] else 'No description provided.' }}{% if run['description'] and run['description']|length > 90 %}…{% endif %}</p>
+                <div class="run-meta">
+                    <span>{{ run['date'][11:] if run['date']|length > 10 else run['date'] }}</span>
+                    <span>{{ run['current_players'] }} BOOSTERS</span>
+                </div>
+                <a href="{{ url_for('run_detail', run_id=run['id']) }}" class="btn btn-primary">View Raid</a>
+                {% if session.role == 'admin' %}
+                <div class="admin-actions">
+                    <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn btn-edit">✏️</a>
+                    <form method="post" action="{{ url_for('archive_run', run_id=run['id']) }}">
+                        <button type="submit" class="btn btn-archive">📦</button>
+                    </form>
+                    <form method="post" action="{{ url_for('delete_run', run_id=run['id']) }}" onsubmit="return confirm('Delete this raid?');">
+                        <button type="submit" class="btn btn-delete">🗑️</button>
+                    </form>
+                </div>
                 {% endif %}
-                {% if run['user_final_roster'] %}
-                <span class="status full">ROSTER</span>
-                {% endif %}
-                <span class="status open">{{ run['current_players'] }} ENLISTED</span>
             </div>
+            {% endfor %}
         </div>
-        <p class="run-desc">{{ run['description'][:120] if run['description'] else 'No description provided.' }}</p>
-        <div class="run-meta">
-            <span>{{ run['date'] }}</span>
-            <span>{{ run['current_players'] }} BOOSTERS</span>
-        </div>
-        <a href="{{ url_for('run_detail', run_id=run['id']) }}" class="btn btn-primary">View Raid</a>
-        {% if session.role == 'admin' %}
-        <div class="admin-actions">
-            <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn btn-edit">✏️ Edit</a>
-            <form method="post" action="{{ url_for('archive_run', run_id=run['id']) }}">
-                <button type="submit" class="btn btn-archive">📦 Archive</button>
-            </form>
-            <form method="post" action="{{ url_for('delete_run', run_id=run['id']) }}" onsubmit="return confirm('Delete this raid?');">
-                <button type="submit" class="btn btn-delete">🗑️ Delete</button>
-            </form>
-        </div>
-        {% endif %}
     </div>
     {% endfor %}
-</div>
 {% else %}
 <div class="empty">
     <div class="empty-icon">⚔</div>

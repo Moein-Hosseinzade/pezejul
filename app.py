@@ -36,6 +36,13 @@ ROLE_CLASSES = {
     'dps': ['Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Death Knight', 'Shaman', 'Mage', 'Warlock', 'Monk', 'Druid', 'Demon Hunter', 'Evoker']
 }
 
+SPEC_TO_ROLE = {
+    'Protection': 'tank', 'Blood': 'tank', 'Brewmaster': 'tank', 'Guardian': 'tank', 'Vengeance': 'tank',
+    'Holy': 'healer', 'Restoration': 'healer', 'Discipline': 'healer', 'Mistweaver': 'healer', 'Preservation': 'healer',
+}
+def role_for_spec(spec):
+    return SPEC_TO_ROLE.get(spec.strip(), 'dps')
+
 ROLE_ICONS = {
     'healer': 'healer_icon.png',
     'dps': 'dps_icon.png',
@@ -67,6 +74,7 @@ SPEC_ICONS = {
     'Assassination': 'assassination.png', 'Outlaw': 'outlaw.png', 'Subtlety': 'subtlety.png',
     'Discipline': 'discipline.png', 'Shadow': 'shadow.png',
     'Blood': 'blood.png', 'Frost': 'frost.png', 'Unholy': 'unholy.png',
+    'Mage:Frost': 'frost_mage.png',
     'Elemental': 'elemental.png', 'Enhancement': 'enhancement.png', 'Restoration': 'restoration.png',
     'Arcane': 'arcane.png', 'Fire': 'fire.png',
     'Affliction': 'affliction.png', 'Demonology': 'demonology.png', 'Destruction': 'destruction.png',
@@ -110,6 +118,37 @@ def init_db():
             conn.execute('ALTER TABLE signups ADD COLUMN item_level INTEGER DEFAULT 0')
         except:
             pass
+        try:
+            conn.execute('ALTER TABLE boost_runs ADD COLUMN difficulty TEXT DEFAULT "Heroic"')
+        except:
+            pass
+        try:
+            conn.execute('ALTER TABLE signups ADD COLUMN char_name TEXT')
+        except:
+            pass
+        try:
+            conn.execute('ALTER TABLE boost_runs ADD COLUMN attendance TEXT')
+        except:
+            pass
+        conn.execute('''CREATE TABLE IF NOT EXISTS characters (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            char_name TEXT NOT NULL,
+            char_class TEXT NOT NULL,
+            spec TEXT NOT NULL,
+            role_type TEXT DEFAULT 'dps',
+            item_level INTEGER DEFAULT 0,
+            realm TEXT,
+            notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+        conn.execute('''CREATE TABLE IF NOT EXISTS payment_characters (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            char_name TEXT NOT NULL,
+            realm TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
         schema = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='signups'").fetchone()
         if schema and 'UNIQUE(user_id, boost_run_id)' in schema[0]:
             conn.execute('''CREATE TABLE signups_new (
@@ -150,12 +189,15 @@ def init_db():
         archived INTEGER DEFAULT 0,
         tank_limit INTEGER DEFAULT 2,
         healer_limit INTEGER DEFAULT 2,
+        difficulty TEXT DEFAULT 'Heroic',
+        attendance TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )''')
     conn.execute('''CREATE TABLE IF NOT EXISTS signups (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
         boost_run_id INTEGER NOT NULL,
+        char_name TEXT,
         char_class TEXT NOT NULL,
         spec TEXT NOT NULL,
         note TEXT,
@@ -163,9 +205,30 @@ def init_db():
         status TEXT DEFAULT 'signed',
         final_roster INTEGER DEFAULT 0,
         item_level INTEGER DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UNIQUE(user_id, boost_run_id)
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )''')
+    conn.execute('''CREATE TABLE IF NOT EXISTS characters (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        char_name TEXT NOT NULL,
+        char_class TEXT NOT NULL,
+        spec TEXT NOT NULL,
+        role_type TEXT DEFAULT 'dps',
+        item_level INTEGER DEFAULT 0,
+        realm TEXT,
+        notes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )''')
+    conn.execute('''CREATE TABLE IF NOT EXISTS payment_characters (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        char_name TEXT NOT NULL,
+        realm TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )''')
+    # Seed default admin user for fresh installs: login admin / admin
+    conn.execute('INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
+                 ('admin', hash_password('admin'), 'admin'))
     conn.commit()
     conn.close()
 
@@ -189,6 +252,36 @@ def admin_required(f):
 def hash_password(pw):
     return hashlib.sha256(pw.encode()).hexdigest()
 
+def week_key(date_str):
+    """ISO (year, week) tuple from a date string like 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD'."""
+    if not date_str:
+        return None
+    for fmt in ('%Y-%m-%d %H:%M', '%Y-%m-%d'):
+        try:
+            dt = datetime.strptime(date_str, fmt)
+            iso = dt.isocalendar()
+            return (iso[0], iso[1])
+        except ValueError:
+            continue
+    return None
+
+def weekly_conflict(db, user_id, char_name, run_id, difficulty, week):
+    """Returns the conflicting raid (title, id) if this char already has a signup
+    for another raid of the same difficulty in the same ISO week. None otherwise."""
+    if not char_name or not week:
+        return None
+    rows = db.execute('''
+        SELECT br.id AS run_id, br.title, br.date
+        FROM signups s JOIN boost_runs br ON s.boost_run_id = br.id
+        WHERE s.user_id = ? AND s.char_name = ? AND s.boost_run_id != ?
+              AND COALESCE(br.difficulty, 'Heroic') = ? AND br.archived = 0
+              AND s.final_roster = 1
+    ''', (user_id, char_name, run_id, difficulty)).fetchall()
+    for r in rows:
+        if week_key(r['date']) == week:
+            return dict(r)
+    return None
+
 @app.teardown_appcontext
 def close_connection(exception):
     db = getattr(g, '_database', None)
@@ -199,16 +292,47 @@ def close_connection(exception):
 def home():
     db = get_db()
     user_id = session.get('user_id')
-    runs = db.execute('''
-        SELECT br.*,
-            (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
-            (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
-            (SELECT final_roster FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_final_roster
-        FROM boost_runs br
-        WHERE br.archived = 0
-        ORDER BY date ASC
-    ''', (user_id, user_id)).fetchall()
-    return render_template('home.html', runs=runs)
+    is_admin = session.get('role') == 'admin'
+    today = datetime.now().strftime('%Y-%m-%d')
+    if is_admin:
+        runs = db.execute('''
+            SELECT br.*,
+                (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
+                (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
+                (SELECT final_roster FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_final_roster
+            FROM boost_runs br
+            WHERE br.archived = 0
+            ORDER BY date ASC
+        ''', (user_id, user_id)).fetchall()
+    else:
+        runs = db.execute('''
+            SELECT br.*,
+                (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
+                (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
+                (SELECT final_roster FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_final_roster
+            FROM boost_runs br
+            WHERE br.archived = 0 AND SUBSTR(br.date, 1, 10) >= ?
+            ORDER BY date ASC
+        ''', (user_id, user_id, today)).fetchall()
+
+    # Group runs by date (YYYY-MM-DD) into per-day sections
+    grouped = []
+    for r in runs:
+        run = dict(r)
+        date_only = (run.get('date') or '')[:10]
+        if not grouped or grouped[-1]['date_only'] != date_only:
+            day_name, date_pretty = '', date_only
+            try:
+                dt = datetime.strptime(date_only, '%Y-%m-%d')
+                day_name = dt.strftime('%A')
+                date_pretty = dt.strftime('%b %d, %Y')
+            except ValueError:
+                pass
+            grouped.append({'date_only': date_only, 'day_name': day_name,
+                            'date_pretty': date_pretty, 'runs': []})
+        grouped[-1]['runs'].append(run)
+
+    return render_template('home.html', grouped_runs=grouped, runs=runs)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -264,16 +388,19 @@ def create_run():
         date_input = request.form['date']
         tank_limit = request.form.get('tank_limit', 2)
         healer_limit = request.form.get('healer_limit', 2)
-        
+        difficulty = request.form.get('difficulty', 'Heroic')
+        if difficulty not in ('Normal', 'Heroic', 'Mythic'):
+            difficulty = 'Heroic'
+
         year = datetime.now().year
         date = f"{year}-{date_input}"
-        
+
         db = get_db()
-        db.execute('INSERT INTO boost_runs (title, description, date, tank_limit, healer_limit) VALUES (?, ?, ?, ?, ?)',
-                  (title, description, date, tank_limit, healer_limit))
+        db.execute('INSERT INTO boost_runs (title, description, date, tank_limit, healer_limit, difficulty) VALUES (?, ?, ?, ?, ?, ?)',
+                  (title, description, date, tank_limit, healer_limit, difficulty))
         db.commit()
         return redirect(url_for('home'))
-    
+
     return render_template('create_run.html')
 
 @app.route('/archive/<int:run_id>', methods=['POST'])
@@ -324,17 +451,30 @@ def edit_run(run_id):
         date_input = request.form['date']
         tank_limit = request.form.get('tank_limit', 2)
         healer_limit = request.form.get('healer_limit', 2)
-        
+        difficulty = request.form.get('difficulty', 'Heroic')
+        if difficulty not in ('Normal', 'Heroic', 'Mythic'):
+            difficulty = 'Heroic'
+
         year = datetime.now().year
         date = f"{year}-{date_input}"
-        
-        db.execute('UPDATE boost_runs SET title = ?, description = ?, date = ?, tank_limit = ?, healer_limit = ? WHERE id = ?',
-                  (title, description, date, tank_limit, healer_limit, run_id))
+
+        db.execute('UPDATE boost_runs SET title = ?, description = ?, date = ?, tank_limit = ?, healer_limit = ?, difficulty = ? WHERE id = ?',
+                  (title, description, date, tank_limit, healer_limit, difficulty, run_id))
         db.commit()
         flash('Raid updated!')
         return redirect(url_for('run_detail', run_id=run_id))
-    
+
     return render_template('edit_run.html', run=run)
+
+@app.route('/run/<int:run_id>/attendance', methods=['POST'])
+@admin_required
+def update_attendance(run_id):
+    db = get_db()
+    text = request.form.get('attendance', '').strip()
+    db.execute('UPDATE boost_runs SET attendance = ? WHERE id = ?', (text, run_id))
+    db.commit()
+    flash('Attendance updated')
+    return redirect(url_for('run_detail', run_id=run_id))
 
 @app.route('/run/<int:run_id>', methods=['GET', 'POST'])
 @login_required
@@ -350,19 +490,33 @@ def run_detail(run_id):
         action = request.form.get('action')
         
         if action == 'signup':
+            names = request.form.getlist('char_name')
             classes = request.form.getlist('char_class')
             specs = request.form.getlist('spec')
             roles = request.form.getlist('role_type')
             ilevels = request.form.getlist('item_level')
             note = request.form.get('note', '')
+            difficulty = (run['difficulty'] if run['difficulty'] else 'Heroic')
+            this_week = week_key(run['date'])
+            added, skipped = 0, []
             for i, (char_class, spec, role_type) in enumerate(zip(classes, specs, roles)):
-                if char_class and spec and role_type:
-                    ilvl = int(ilevels[i]) if i < len(ilevels) and ilevels[i].isdigit() else 0
-                    db.execute('''INSERT INTO signups (user_id, boost_run_id, char_class, spec, note, role_type, item_level)
-                              VALUES (?, ?, ?, ?, ?, ?, ?)''',
-                             (session['user_id'], run_id, char_class, spec, note, role_type, ilvl))
+                if not (char_class and spec and role_type):
+                    continue
+                char_name = names[i].strip() if i < len(names) else ''
+                ilvl = int(ilevels[i]) if i < len(ilevels) and ilevels[i].isdigit() else 0
+                conflict = weekly_conflict(db, session['user_id'], char_name, run_id, difficulty, this_week)
+                if conflict:
+                    skipped.append(f"{char_name} ({spec}) — already in '{conflict['title']}' this week")
+                    continue
+                db.execute('''INSERT INTO signups (user_id, boost_run_id, char_name, char_class, spec, note, role_type, item_level)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                         (session['user_id'], run_id, char_name, char_class, spec, note, role_type, ilvl))
+                added += 1
             db.commit()
-            flash('Signup added!')
+            if added:
+                flash(f'Added {added} signup(s)!')
+            for msg in skipped:
+                flash(f'⚠️ Skipped: {msg}')
 
         elif action == 'cancel':
             signup_id = request.form.get('signup_id')
@@ -389,8 +543,14 @@ def run_detail(run_id):
         (session['user_id'], run_id)
     ).fetchall()
 
+    user_characters = db.execute(
+        'SELECT * FROM characters WHERE user_id = ? ORDER BY item_level DESC, id ASC',
+        (session['user_id'],)
+    ).fetchall()
+
     signups_list = [dict(s) for s in signups]
     user_signups_list = [dict(s) for s in user_signups]
+    user_characters_list = [dict(c) for c in user_characters]
     run_dict = dict(run)
 
     # Group signups by player so admin can see all roles per person
@@ -414,8 +574,11 @@ def run_detail(run_id):
 
     return render_template('run_detail.html', run=run_dict, signups=signups_list,
                      grouped_signups=grouped_signups,
-                     user_signups=user_signups_list, classes=WOW_CLASSES, specs=WOW_SPECS,
+                     user_signups=user_signups_list,
+                     user_characters=user_characters_list,
+                     classes=WOW_CLASSES, specs=WOW_SPECS,
                      role_classes=ROLE_CLASSES, role_icons=ROLE_ICONS, class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS,
+                     spec_to_role=SPEC_TO_ROLE,
                      tank_count=tank_current, healer_count=healer_current, dps_count=dps_current)
 
 @app.route('/roster/<int:run_id>/<int:signup_id>', methods=['POST'])
@@ -437,6 +600,197 @@ def remove_signup(run_id, signup_id):
     db.commit()
     flash('Member removed')
     return redirect(url_for('run_detail', run_id=run_id))
+
+@app.route('/profile')
+@app.route('/profile/<int:user_id>')
+@login_required
+def profile(user_id=None):
+    db = get_db()
+    target_id = user_id if user_id else session['user_id']
+    is_own = target_id == session['user_id']
+    if not is_own and session.get('role') != 'admin':
+        flash('Admin only')
+        return redirect(url_for('profile'))
+    user = db.execute('SELECT id, username, role, created_at FROM users WHERE id = ?', (target_id,)).fetchone()
+    if not user:
+        flash('User not found')
+        return redirect(url_for('home'))
+    characters = db.execute(
+        'SELECT * FROM characters WHERE user_id = ? ORDER BY item_level DESC, id ASC', (target_id,)
+    ).fetchall()
+    payment_chars = db.execute(
+        'SELECT * FROM payment_characters WHERE user_id = ? ORDER BY id ASC', (target_id,)
+    ).fetchall()
+    signup_history = db.execute('''
+        SELECT s.id, s.char_name, s.char_class, s.spec, s.role_type, s.item_level, s.final_roster, s.note,
+               br.id AS run_id, br.title AS run_title, br.date AS run_date,
+               br.archived, COALESCE(br.difficulty, 'Heroic') AS difficulty
+        FROM signups s
+        JOIN boost_runs br ON s.boost_run_id = br.id
+        WHERE s.user_id = ?
+        ORDER BY br.date DESC, s.id DESC
+    ''', (target_id,)).fetchall()
+    return render_template('profile.html',
+        profile_user=dict(user),
+        characters=[dict(c) for c in characters],
+        payment_chars=[dict(p) for p in payment_chars],
+        signup_history=[dict(s) for s in signup_history],
+        is_own=is_own,
+        classes=WOW_CLASSES, specs=WOW_SPECS,
+        role_classes=ROLE_CLASSES, class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS, role_icons=ROLE_ICONS,
+        spec_to_role=SPEC_TO_ROLE)
+
+@app.route('/profile/character/add', methods=['POST'])
+@login_required
+def add_character():
+    char_name = request.form.get('char_name', '').strip()
+    char_class = request.form.get('char_class', '').strip()
+    specs_list = [s.strip() for s in request.form.getlist('spec') if s.strip()]
+    item_level = request.form.get('item_level', '0')
+    realm = request.form.get('realm', '').strip()
+    notes = request.form.get('notes', '').strip()
+    ilvl = int(item_level) if item_level.isdigit() else 0
+    if not char_name or not char_class or not specs_list or ilvl <= 0:
+        flash('Character name, class, at least one spec, and item level are required')
+        return redirect(url_for('profile'))
+    spec_csv = ','.join(specs_list)
+    role_type = role_for_spec(specs_list[0])
+    db = get_db()
+    db.execute('''INSERT INTO characters (user_id, char_name, char_class, spec, role_type, item_level, realm, notes)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+               (session['user_id'], char_name, char_class, spec_csv, role_type, ilvl, realm, notes))
+    db.commit()
+    flash('Character added!')
+    return redirect(url_for('profile'))
+
+@app.route('/profile/grant-admin/<int:user_id>', methods=['POST'])
+@admin_required
+def grant_admin(user_id):
+    if user_id == session['user_id']:
+        flash("You're already an admin.")
+        return redirect(url_for('profile', user_id=user_id))
+    db = get_db()
+    user = db.execute('SELECT username, role FROM users WHERE id = ?', (user_id,)).fetchone()
+    if not user:
+        flash('User not found')
+        return redirect(url_for('users_list'))
+    new_role = 'user' if user['role'] == 'admin' else 'admin'
+    db.execute('UPDATE users SET role = ? WHERE id = ?', (new_role, user_id))
+    db.commit()
+    flash(f"{user['username']} is now {'an admin' if new_role == 'admin' else 'a regular user'}")
+    return redirect(url_for('profile', user_id=user_id))
+
+@app.route('/users')
+@admin_required
+def users_list():
+    db = get_db()
+    rows = db.execute('''
+        SELECT u.id, u.username, u.role, u.created_at,
+            (SELECT COUNT(*) FROM characters WHERE user_id = u.id) AS char_count,
+            (SELECT COUNT(*) FROM signups WHERE user_id = u.id) AS signup_count
+        FROM users u
+        ORDER BY u.username COLLATE NOCASE ASC
+    ''').fetchall()
+    return render_template('users.html', users=[dict(r) for r in rows])
+
+@app.route('/profile/payment/add', methods=['POST'])
+@login_required
+def add_payment_character():
+    char_name = request.form.get('char_name', '').strip()
+    realm = request.form.get('realm', '').strip()
+    if not char_name or not realm:
+        flash('Payment character name and realm are required')
+        return redirect(url_for('profile'))
+    db = get_db()
+    db.execute('INSERT INTO payment_characters (user_id, char_name, realm) VALUES (?, ?, ?)',
+               (session['user_id'], char_name, realm))
+    db.commit()
+    flash('Payment character added')
+    return redirect(url_for('profile'))
+
+@app.route('/profile/payment/delete/<int:pay_id>', methods=['POST'])
+@login_required
+def delete_payment_character(pay_id):
+    db = get_db()
+    row = db.execute('SELECT user_id FROM payment_characters WHERE id = ?', (pay_id,)).fetchone()
+    if row and (row['user_id'] == session['user_id'] or session.get('role') == 'admin'):
+        db.execute('DELETE FROM payment_characters WHERE id = ?', (pay_id,))
+        db.commit()
+        flash('Payment character removed')
+    return redirect(url_for('profile', user_id=row['user_id']) if row and row['user_id'] != session['user_id'] else url_for('profile'))
+
+@app.route('/profile/character/edit/<int:char_id>', methods=['GET', 'POST'])
+@login_required
+def edit_character(char_id):
+    db = get_db()
+    char = db.execute('SELECT * FROM characters WHERE id = ?', (char_id,)).fetchone()
+    if not char:
+        flash('Character not found')
+        return redirect(url_for('profile'))
+    is_own = char['user_id'] == session['user_id']
+    if not is_own:
+        flash('You can only edit your own characters')
+        return redirect(url_for('profile', user_id=char['user_id']) if session.get('role') == 'admin' else url_for('profile'))
+
+    if request.method == 'POST':
+        char_name = request.form.get('char_name', '').strip()
+        char_class = request.form.get('char_class', '').strip()
+        specs_list = [s.strip() for s in request.form.getlist('spec') if s.strip()]
+        item_level = request.form.get('item_level', '0')
+        realm = request.form.get('realm', '').strip()
+        notes = request.form.get('notes', '').strip()
+        ilvl = int(item_level) if item_level.isdigit() else 0
+        if not char_name or not char_class or not specs_list or ilvl <= 0:
+            flash('All fields including item level are required')
+            return redirect(url_for('edit_character', char_id=char_id))
+        spec_csv = ','.join(specs_list)
+        role_type = role_for_spec(specs_list[0])
+        db.execute('''UPDATE characters
+                      SET char_name=?, char_class=?, spec=?, role_type=?, item_level=?, realm=?, notes=?
+                      WHERE id=?''',
+                   (char_name, char_class, spec_csv, role_type, ilvl, realm, notes, char_id))
+        db.commit()
+        flash('Character updated!')
+        return redirect(url_for('profile') if is_own else url_for('profile', user_id=char['user_id']))
+
+    return render_template('character_edit.html',
+        character=dict(char),
+        current_specs=[s.strip() for s in char['spec'].split(',') if s.strip()],
+        classes=WOW_CLASSES, specs=WOW_SPECS,
+        class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS)
+
+@app.route('/profile/character/delete/<int:char_id>', methods=['POST'])
+@login_required
+def delete_character(char_id):
+    db = get_db()
+    char = db.execute('SELECT user_id FROM characters WHERE id = ?', (char_id,)).fetchone()
+    if char and (char['user_id'] == session['user_id'] or session.get('role') == 'admin'):
+        db.execute('DELETE FROM characters WHERE id = ?', (char_id,))
+        db.commit()
+        flash('Character removed')
+    return redirect(url_for('profile', user_id=char['user_id']) if char and char['user_id'] != session['user_id'] else url_for('profile'))
+
+@app.route('/profile/password', methods=['POST'])
+@login_required
+def change_password():
+    current = request.form.get('current_password', '')
+    new = request.form.get('new_password', '')
+    confirm = request.form.get('confirm_password', '')
+    if not new or len(new) < 4:
+        flash('New password must be at least 4 characters')
+        return redirect(url_for('profile'))
+    if new != confirm:
+        flash('Passwords do not match')
+        return redirect(url_for('profile'))
+    db = get_db()
+    user = db.execute('SELECT password FROM users WHERE id = ?', (session['user_id'],)).fetchone()
+    if not user or hash_password(current) != user['password']:
+        flash('Current password is incorrect')
+        return redirect(url_for('profile'))
+    db.execute('UPDATE users SET password = ? WHERE id = ?', (hash_password(new), session['user_id']))
+    db.commit()
+    flash('Password changed!')
+    return redirect(url_for('profile'))
 
 if __name__ == '__main__':
     init_db()
