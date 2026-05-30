@@ -1,5 +1,8 @@
 Nakama.zip
 
+# Claude Code
+.claude/
+
 # SQLite database (local data, not for version control)
 *.db
 wowraids.db

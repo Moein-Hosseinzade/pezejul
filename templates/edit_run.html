@@ -20,15 +20,15 @@
             <div class="form-group">
                 <label>Difficulty</label>
                 <div style="display:flex; gap:0.6rem;">
-                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center;" data-diff="Normal">
+                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center; transition:all 0.2s;" data-diff="Normal">
                         <input type="radio" name="difficulty" value="Normal" {% if current_diff == 'Normal' %}checked{% endif %} style="display:none;" onchange="updateDiffLabels()">
                         <span style="font-weight:600;">🟢 Normal</span>
                     </label>
-                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center;" data-diff="Heroic">
+                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center; transition:all 0.2s;" data-diff="Heroic">
                         <input type="radio" name="difficulty" value="Heroic" {% if current_diff == 'Heroic' %}checked{% endif %} style="display:none;" onchange="updateDiffLabels()">
                         <span style="font-weight:600;">⚔️ Heroic</span>
                     </label>
-                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center;" data-diff="Mythic">
+                    <label style="flex:1; cursor:pointer; padding:0.7rem 1rem; background:var(--bg-secondary); border:2px solid var(--border); border-radius:6px; text-align:center; transition:all 0.2s;" data-diff="Mythic">
                         <input type="radio" name="difficulty" value="Mythic" {% if current_diff == 'Mythic' %}checked{% endif %} style="display:none;" onchange="updateDiffLabels()">
                         <span style="font-weight:600;">🔥 Mythic</span>
                     </label>
@@ -69,11 +69,12 @@
                     onChange: function (selectedDates) {
                         if (!selectedDates.length) return;
                         const d = selectedDates[0];
+                        const yyyy = d.getFullYear();
                         const mm = String(d.getMonth() + 1).padStart(2, '0');
                         const dd = String(d.getDate()).padStart(2, '0');
                         const hh = String(d.getHours()).padStart(2, '0');
                         const mi = String(d.getMinutes()).padStart(2, '0');
-                        hidden.value = `${mm}-${dd} ${hh}:${mi}`;
+                        hidden.value = `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
                     }
                 });
             })();
