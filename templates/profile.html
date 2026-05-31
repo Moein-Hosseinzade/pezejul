@@ -131,16 +131,6 @@
             {% endif %}
             {% endif %}
 
-            {% if is_own %}
-            <div style="margin-top:1.2rem; border-top:1px solid var(--border); padding-top:1rem;">
-                <div style="font-size:0.78rem; font-weight:700; letter-spacing:1px; color:var(--text-muted); margin-bottom:0.6rem;">PROFILE PICTURE</div>
-                <form method="post" action="{{ url_for('upload_avatar') }}" enctype="multipart/form-data" style="display:flex; align-items:center; gap:0.7rem; flex-wrap:wrap;">
-                    <input type="file" name="avatar" accept="image/*" required
-                           style="flex:1; min-width:0; padding:0.4rem 0.6rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.82rem;">
-                    <button type="submit" class="btn btn-primary btn-compact" style="margin-top:0; white-space:nowrap;">Upload</button>
-                </form>
-            </div>
-            {% endif %}
         </div>
 
         <div class="profile-card" style="margin-bottom:1.5rem;">
@@ -247,7 +237,7 @@
                         <option value="">Class *</option>
                         {% for c in classes %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
                     </select>
-                    <input type="number" name="item_level" placeholder="Item Level *" min="1" max="999" required>
+                    <input type="number" name="item_level" placeholder="Item Level" min="1" max="999">
                     <input type="text" name="notes" placeholder="Notes (optional)" class="full">
                     <div class="full" id="spec-checkbox-area" style="display:none;">
                         <label style="display:block; font-size:0.8rem; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:0.5rem;">Specs (pick one or more) *</label>

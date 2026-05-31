@@ -708,8 +708,8 @@ def add_character():
     realm = request.form.get('realm', '').strip()
     notes = request.form.get('notes', '').strip()
     ilvl = int(item_level) if item_level.isdigit() else 0
-    if not char_name or not char_class or not specs_list or ilvl <= 0:
-        flash('Character name, class, at least one spec, and item level are required')
+    if not char_name or not char_class or not specs_list:
+        flash('Character name, class, and at least one spec are required')
         return redirect(url_for('profile'))
     spec_csv = ','.join(specs_list)
     role_type = role_for_spec(specs_list[0])

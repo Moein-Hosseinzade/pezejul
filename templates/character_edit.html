@@ -22,7 +22,7 @@
             {% for c in classes %}<option value="{{ c }}" {% if c == character['char_class'] %}selected{% endif %}>{{ c }}</option>{% endfor %}
         </select>
 
-        <input type="number" name="item_level" placeholder="Item Level *" min="1" max="999" value="{{ character['item_level'] }}" required>
+        <input type="number" name="item_level" placeholder="Item Level" min="1" max="999" value="{{ character['item_level'] }}">
 
         <input type="text" name="notes" placeholder="Notes (optional)" value="{{ character['notes'] or '' }}" class="full">
 
