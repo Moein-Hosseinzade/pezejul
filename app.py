@@ -70,6 +70,19 @@ CLASS_ICONS = {
     'Evoker': 'evoker.png'
 }
 
+RAID_BUFFS = [
+    {'cls': 'Druid',        'buff': 'Mark of the Wild',      'icon': 'motw.png'},
+    {'cls': 'Mage',         'buff': 'Arcane Intellect',       'icon': 'arcane_intellect.png'},
+    {'cls': 'Priest',       'buff': 'Fortitude',              'icon': 'fortitude.png'},
+    {'cls': 'Warrior',      'buff': 'Battle Shout',           'icon': 'battle_shout.png'},
+    {'cls': 'Shaman',       'buff': 'Skyfury + Lust',         'icon': 'bloodlust.png'},
+    {'cls': 'Evoker',       'buff': 'Blessing of the Bronze', 'icon': 'blessing_bronze.png'},
+    {'cls': 'Demon Hunter', 'buff': 'Chaos Brand',            'icon': 'chaos_brand.png'},
+    {'cls': 'Monk',         'buff': 'Mystic Touch',           'icon': 'mystic_touch.png'},
+    {'cls': 'Hunter',       'buff': "Hunter's Mark",          'icon': 'hunters_mark.png'},
+    {'cls': 'Rogue',        'buff': 'Atrophic Poison',        'icon': 'atrophic_poison.png'},
+]
+
 SPEC_ICONS = {
     'Arms': 'arms.png', 'Fury': 'fury.png', 'Protection': 'protection.png',
     'Holy': 'holy.png', 'Retribution': 'retribution.png',
@@ -613,6 +626,9 @@ def run_detail(run_id):
     healer_current = sum(1 for s in signups_list if s.get('role_type') == 'healer')
     dps_current = len(signups_list) - tank_current - healer_current
 
+    roster_classes = {s['char_class'] for s in signups_list if s.get('final_roster')}
+    buffs = [dict(b, covered=(b['cls'] in roster_classes)) for b in RAID_BUFFS]
+
     return render_template('run_detail.html', run=run_dict, signups=signups_list,
                      grouped_signups=grouped_signups,
                      user_signups=user_signups_list,
@@ -620,7 +636,8 @@ def run_detail(run_id):
                      classes=WOW_CLASSES, specs=WOW_SPECS,
                      role_classes=ROLE_CLASSES, role_icons=ROLE_ICONS, class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS,
                      spec_to_role=SPEC_TO_ROLE,
-                     tank_count=tank_current, healer_count=healer_current, dps_count=dps_current)
+                     tank_count=tank_current, healer_count=healer_current, dps_count=dps_current,
+                     raid_buffs=buffs)
 
 @app.route('/roster/<int:run_id>/<int:signup_id>', methods=['POST'])
 @admin_required
@@ -837,15 +854,24 @@ def change_password():
 @login_required
 def update_social():
     discord = request.form.get('discord_tag', '').strip()
-    oblivion = request.form.get('oblivion_tag', '').strip()
     dawn = request.form.get('dawn_tag', '').strip()
     sheba = request.form.get('sheba_number', '').strip()
     db = get_db()
-    db.execute('UPDATE users SET discord_tag = ?, oblivion_tag = ?, dawn_tag = ?, sheba_number = ? WHERE id = ?',
-               (discord or None, oblivion or None, dawn or None, sheba or None, session['user_id']))
+    db.execute('UPDATE users SET discord_tag = ?, dawn_tag = ?, sheba_number = ? WHERE id = ?',
+               (discord or None, dawn or None, sheba or None, session['user_id']))
     db.commit()
     flash('Profile updated!')
     return redirect(url_for('profile'))
+
+@app.route('/profile/<int:user_id>/set-oblivion', methods=['POST'])
+@admin_required
+def set_oblivion(user_id):
+    oblivion = request.form.get('oblivion_tag', '').strip()
+    db = get_db()
+    db.execute('UPDATE users SET oblivion_tag = ? WHERE id = ?', (oblivion or None, user_id))
+    db.commit()
+    flash('Oblivion tag updated!')
+    return redirect(url_for('profile', user_id=user_id))
 
 @app.route('/profile/avatar', methods=['POST'])
 @login_required

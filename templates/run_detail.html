@@ -60,6 +60,22 @@
             </div>
             {% endif %}
 
+            <div class="players-section" style="margin-top:1rem; padding-top:1rem;">
+                <h3>Raid Buffs</h3>
+                <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:0.5rem; margin-bottom:0.5rem;">
+                {% for b in raid_buffs %}
+                <div style="display:flex; align-items:center; gap:0.55rem; padding:0.45rem 0.7rem; border-radius:7px; border:1px solid {% if b['covered'] %}rgba(0,255,136,0.35){% else %}var(--border){% endif %}; background:{% if b['covered'] %}rgba(0,255,136,0.07){% else %}var(--bg-secondary){% endif %};">
+                    <img src="/static/icons/{{ b['icon'] }}" style="width:28px;height:28px;border-radius:4px;flex-shrink:0;" onerror="this.style.display='none'">
+                    <div style="min-width:0;">
+                        <div style="font-size:0.75rem; font-weight:600; color:{% if b['covered'] %}var(--accent){% else %}var(--text-muted){% endif %}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ b['buff'] }}</div>
+                        <div style="font-size:0.65rem; color:var(--text-muted);">{{ b['cls'] }}</div>
+                    </div>
+                    <span style="margin-left:auto; font-size:0.8rem; flex-shrink:0;">{% if b['covered'] %}✅{% else %}❌{% endif %}</span>
+                </div>
+                {% endfor %}
+                </div>
+            </div>
+
             <p class="detail-desc">{{ run['description'] if run['description'] else 'No description provided.' }}</p>
             
             <div class="detail-meta">
@@ -70,14 +86,6 @@
                 <div class="meta-item">
                     <div class="label">Countdown</div>
                     <div class="value" data-countdown="{{ run['date'] }}">Loading...</div>
-                </div>
-                <div class="meta-item">
-                    <div class="label">Tank Limit</div>
-                    <div class="value">{{ run['tank_limit'] if run['tank_limit'] else 2 }}</div>
-                </div>
-                <div class="meta-item">
-                    <div class="label">Healer Limit</div>
-                    <div class="value">{{ run['healer_limit'] if run['healer_limit'] else 2 }}</div>
                 </div>
             </div>
             
@@ -279,6 +287,9 @@
                 <div style="padding: 0.25rem 0.5rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; color: {{ color }}; border-bottom: 1px solid {{ color }}33; margin-bottom: 0.25rem;">{{ label }}</div>
                 {% for s in players %}
                 <div class="player-item" style="border-left: 3px solid {{ color }}; padding: 0.3rem 0.5rem; font-size: 0.8rem;">
+                    {% set first_spec = s['spec'].split(',')[0].strip() if s.get('spec') else '' %}
+                    {% set sicon = spec_icons.get(s['char_class'] ~ ':' ~ first_spec, spec_icons.get(first_spec)) %}
+                    {% if sicon %}<img src="/static/icons/{{ sicon }}" style="width:20px;height:20px;border-radius:3px;flex-shrink:0;" onerror="this.style.display='none'">{% endif %}
                     <span style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1;">{{ s['username'] }}</span>
                     {% if s.get('char_name') %}<span style="color:{{ color }}; font-size:0.72rem; font-weight:600; margin-left:0.2rem; white-space:nowrap;">{{ s['char_name'] }}</span>{% endif %}
                     <span style="opacity:0.6; font-size:0.72rem; margin-left:0.3rem; white-space:nowrap;">{{ s['char_class'] }}</span>

@@ -104,8 +104,9 @@
                 </div>
                 <div style="display:flex; align-items:center; gap:0.7rem;">
                     <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ff6600; min-width:70px;">OBLIVION</span>
-                    <input type="text" name="oblivion_tag" value="{{ profile_user.get('oblivion_tag') or '' }}" placeholder="In-game tag"
-                           style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.9rem;">
+                    <span style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-tertiary); border:1px solid var(--border); border-radius:6px; color:var(--text-muted); font-size:0.9rem; font-style:italic;">
+                        {{ profile_user.get('oblivion_tag') or '— set by admin —' }}
+                    </span>
                 </div>
                 <div style="display:flex; align-items:center; gap:0.7rem;">
                     <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#00ccff; min-width:70px;">DAWN</span>
@@ -119,6 +120,14 @@
                 </div>
                 <button type="submit" class="btn btn-primary btn-compact" style="margin-top:0.2rem;">Save Tags</button>
             </form>
+            {% if session.role == 'admin' %}
+            <form method="post" action="{{ url_for('set_oblivion', user_id=profile_user['id']) }}" style="display:flex; align-items:center; gap:0.7rem; margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border);">
+                <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ff6600; min-width:70px;">OBLIVION</span>
+                <input type="text" name="oblivion_tag" value="{{ profile_user.get('oblivion_tag') or '' }}" placeholder="Set oblivion tag"
+                       style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid #ff6600; border-radius:6px; color:var(--text); font-size:0.9rem;">
+                <button type="submit" class="btn btn-primary btn-compact" style="margin-top:0; white-space:nowrap;">Set</button>
+            </form>
+            {% endif %}
             {% endif %}
             {% endif %}
 

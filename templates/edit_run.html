@@ -79,14 +79,6 @@
                 });
             })();
             </script>
-            <div class="form-group">
-                <label>Tank Limit</label>
-                <input type="number" name="tank_limit" value="{{ run['tank_limit'] if run['tank_limit'] else 2 }}" min="0" max="10">
-            </div>
-            <div class="form-group">
-                <label>Healer Limit</label>
-                <input type="number" name="healer_limit" value="{{ run['healer_limit'] if run['healer_limit'] else 2 }}" min="0" max="10">
-            </div>
             <button type="submit" class="btn btn-primary">Update</button>
         </form>
     </div>
