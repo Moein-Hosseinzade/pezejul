@@ -5,17 +5,18 @@ from flask import Flask, render_template, request, redirect, url_for, session, g
 from functools import wraps
 from collections import defaultdict
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 app = Flask(__name__)
 app.secret_key = 'nakama-secret-key-dev'
+app.permanent_session_lifetime = timedelta(days=2)
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'wowraids.db')
 AVATAR_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'avatars')
 os.makedirs(AVATAR_FOLDER, exist_ok=True)
 ALLOWED_AVATAR_EXT = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
-WOW_CLASSES = ['Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Death Knight', 
+WOW_CLASSES = ['Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Death Knight',
                'Shaman', 'Mage', 'Warlock', 'Monk', 'Druid', 'Demon Hunter', 'Evoker']
 WOW_SPECS = {
     'Warrior': ['Arms', 'Fury', 'Protection'],
@@ -75,7 +76,7 @@ RAID_BUFFS = [
     {'cls': 'Mage',         'buff': 'Arcane Intellect',       'icon': 'arcane_intellect.png'},
     {'cls': 'Priest',       'buff': 'Fortitude',              'icon': 'fortitude.png'},
     {'cls': 'Warrior',      'buff': 'Battle Shout',           'icon': 'battle_shout.png'},
-    {'cls': 'Shaman',       'buff': 'Skyfury + Lust',         'icon': 'bloodlust.png'},
+    {'cls': 'Shaman',       'buff': 'Skyfury + Lust',         'icon': 'skyfury.png'},
     {'cls': 'Evoker',       'buff': 'Blessing of the Bronze', 'icon': 'blessing_bronze.png'},
     {'cls': 'Demon Hunter', 'buff': 'Chaos Brand',            'icon': 'chaos_brand.png'},
     {'cls': 'Monk',         'buff': 'Mystic Touch',           'icon': 'mystic_touch.png'},
@@ -208,7 +209,7 @@ def init_db():
         conn.commit()
         conn.close()
         return
-    
+
     conn = sqlite3.connect(DB_PATH)
     conn.execute('''CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -287,6 +288,21 @@ def admin_required(f):
 
 def hash_password(pw):
     return hashlib.sha256(pw.encode()).hexdigest()
+
+def char_done_this_week(db, user_id, char_name, week):
+    """Returns the archived run title if this character completed (final_roster=1) an
+    archived run in the same ISO week. Used to lock the character from new signups."""
+    if not char_name or not week:
+        return None
+    rows = db.execute('''
+        SELECT br.title, br.date
+        FROM signups s JOIN boost_runs br ON s.boost_run_id = br.id
+        WHERE s.user_id = ? AND s.char_name = ? AND s.final_roster = 1 AND br.archived = 1
+    ''', (user_id, char_name)).fetchall()
+    for r in rows:
+        if week_key(r['date']) == week:
+            return r['title']
+    return None
 
 def week_key(date_str):
     """ISO (year, week) tuple from a date string like 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD'."""
@@ -390,20 +406,21 @@ def register():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
-        
+
         db = get_db()
         try:
             role = 'admin' if username.lower() == 'admin' else 'user'
             db.execute('INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
                       (username, hash_password(password), role))
             db.commit()
+            session.permanent = True
             session['user_id'] = db.execute('SELECT last_insert_rowid()').fetchone()[0]
             session['user'] = username
             session['role'] = role
             return redirect(url_for('home'))
         except sqlite3.IntegrityError:
             flash('Username already exists')
-    
+
     return render_template('register.html')
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -411,18 +428,19 @@ def login():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
-        
+
         db = get_db()
         user = db.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
-        
+
         if user and hash_password(password) == user['password']:
+            session.permanent = True
             session['user_id'] = user['id']
             session['user'] = user['username']
             session['role'] = user['role']
             return redirect(url_for('home'))
         else:
             flash('Invalid credentials')
-    
+
     return render_template('login.html')
 
 @app.route('/logout')
@@ -478,7 +496,7 @@ def delete_run(run_id):
 def archived_runs():
     db = get_db()
     runs = db.execute('''
-        SELECT br.*, 
+        SELECT br.*,
             (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players
         FROM boost_runs br
         WHERE br.archived = 1
@@ -491,11 +509,11 @@ def archived_runs():
 def edit_run(run_id):
     db = get_db()
     run = db.execute('SELECT * FROM boost_runs WHERE id = ?', (run_id,)).fetchone()
-    
+
     if not run:
         flash('Run not found')
         return redirect(url_for('home'))
-    
+
     if request.method == 'POST':
         title = request.form['title']
         description = request.form['description']
@@ -535,14 +553,14 @@ def update_attendance(run_id):
 def run_detail(run_id):
     db = get_db()
     run = db.execute('SELECT * FROM boost_runs WHERE id = ?', (run_id,)).fetchone()
-    
+
     if not run:
         flash('Run not found')
         return redirect(url_for('home'))
-    
+
     if request.method == 'POST':
         action = request.form.get('action')
-        
+
         if action == 'signup':
             names = request.form.getlist('char_name')
             classes = request.form.getlist('char_class')
@@ -558,9 +576,13 @@ def run_detail(run_id):
                     continue
                 char_name = names[i].strip() if i < len(names) else ''
                 ilvl = int(ilevels[i]) if i < len(ilevels) and ilevels[i].isdigit() else 0
+                done_run = char_done_this_week(db, session['user_id'], char_name, this_week)
+                if done_run:
+                    skipped.append(f"{char_name} ({spec}) — already completed '{done_run}' this week (character locked)")
+                    continue
                 conflict = weekly_conflict(db, session['user_id'], char_name, run_id, difficulty, this_week)
                 if conflict:
-                    skipped.append(f"{char_name} ({spec}) — already in '{conflict['title']}' this week")
+                    skipped.append(f"{char_name} ({spec}) — already on roster in '{conflict['title']}' this week")
                     continue
                 db.execute('''INSERT INTO signups (user_id, boost_run_id, char_name, char_class, spec, note, role_type, item_level)
                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
@@ -582,16 +604,16 @@ def run_detail(run_id):
                 db.execute('DELETE FROM signups WHERE id = ?', (signup_id,))
                 db.commit()
                 flash('Signup removed')
-        
+
         return redirect(url_for('run_detail', run_id=run_id))
-    
+
     signups = db.execute('''
-        SELECT s.*, u.username 
-        FROM signups s 
-        JOIN users u ON s.user_id = u.id 
+        SELECT s.*, u.username
+        FROM signups s
+        JOIN users u ON s.user_id = u.id
         WHERE s.boost_run_id = ?
     ''', (run_id,)).fetchall()
-    
+
     user_signups = db.execute(
         'SELECT * FROM signups WHERE user_id = ? AND boost_run_id = ? ORDER BY id ASC',
         (session['user_id'], run_id)
@@ -629,6 +651,14 @@ def run_detail(run_id):
     roster_classes = {s['char_class'] for s in signups_list if s.get('final_roster')}
     buffs = [dict(b, covered=(b['cls'] in roster_classes)) for b in RAID_BUFFS]
 
+    # Characters that completed an archived run this week — locked from new signups
+    this_week = week_key(datetime.now().strftime('%Y-%m-%d'))
+    locked_chars = set()
+    if 'user_id' in session:
+        for c in user_characters_list:
+            if char_done_this_week(db, session['user_id'], c['char_name'], this_week):
+                locked_chars.add(c['char_name'])
+
     return render_template('run_detail.html', run=run_dict, signups=signups_list,
                      grouped_signups=grouped_signups,
                      user_signups=user_signups_list,
@@ -637,7 +667,7 @@ def run_detail(run_id):
                      role_classes=ROLE_CLASSES, role_icons=ROLE_ICONS, class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS,
                      spec_to_role=SPEC_TO_ROLE,
                      tank_count=tank_current, healer_count=healer_current, dps_count=dps_current,
-                     raid_buffs=buffs)
+                     raid_buffs=buffs, locked_chars=locked_chars)
 
 @app.route('/roster/<int:run_id>/<int:signup_id>', methods=['POST'])
 @admin_required

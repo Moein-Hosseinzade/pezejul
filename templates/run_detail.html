@@ -144,7 +144,8 @@
                             <label>Your Characters · click a spec to add</label>
                             <div id="char-roster" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:0.6rem;">
                                 {% for c in user_characters %}
-                                <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; padding:0.7rem 0.9rem;">
+                                {% set is_locked = c['char_name'] in locked_chars %}
+                                <div style="background:var(--bg-secondary); border:1px solid {% if is_locked %}rgba(255,71,87,0.4){% else %}var(--border){% endif %}; border-radius:8px; padding:0.7rem 0.9rem; {% if is_locked %}opacity:0.55;{% endif %} position:relative;">
                                     <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.5rem;">
                                         {% if class_icons.get(c['char_class']) %}
                                         <img src="/static/icons/{{ class_icons[c['char_class']] }}" style="width:28px;height:28px;border-radius:4px;" onerror="this.style.display='none'">
@@ -156,6 +157,11 @@
                                             </div>
                                         </div>
                                     </div>
+                                    {% if is_locked %}
+                                    <div style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem 0.6rem; background:rgba(255,71,87,0.1); border-radius:5px; font-size:0.78rem; color:var(--danger);">
+                                        🔒 Done this week — character locked
+                                    </div>
+                                    {% else %}
                                     <div style="display:flex; flex-wrap:wrap; gap:6px;">
                                         {% for sp in c['spec'].split(',') %}{% set sp = sp.strip() %}{% if sp %}
                                             {% set role = spec_to_role.get(sp, 'dps') %}
@@ -168,6 +174,7 @@
                                             </button>
                                         {% endif %}{% endfor %}
                                     </div>
+                                    {% endif %}
                                 </div>
                                 {% endfor %}
                             </div>
