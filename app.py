@@ -305,14 +305,17 @@ def char_done_this_week(db, user_id, char_name, week):
     return None
 
 def week_key(date_str):
-    """ISO (year, week) tuple from a date string like 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD'."""
+    """Returns the WoW raid-lockout week identifier (YYYY-MM-DD of the most recent
+    Wednesday — EU raid reset day). Sun and Tue dates share the same week as the
+    preceding Wed; Wed itself starts a new lockout."""
     if not date_str:
         return None
     for fmt in ('%Y-%m-%d %H:%M', '%Y-%m-%d'):
         try:
             dt = datetime.strptime(date_str, fmt)
-            iso = dt.isocalendar()
-            return (iso[0], iso[1])
+            # Mon=0, Tue=1, Wed=2 ... — roll back to the most recent Wednesday
+            days_back = (dt.weekday() - 2) % 7
+            return (dt - timedelta(days=days_back)).strftime('%Y-%m-%d')
         except ValueError:
             continue
     return None

@@ -40,7 +40,7 @@
                 <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn" style="background: var(--accent); color: #000; margin-left: 1rem;">Edit</a>
                 {% endif %}
             </div>
-            
+
             {% if session.role == 'admin' %}
             <div style="background: var(--bg-secondary); border:1px solid var(--border); border-left:3px solid #ffc800; border-radius:8px; padding:1rem 1.2rem; margin-bottom:1.5rem;">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.6rem;">
@@ -77,7 +77,7 @@
             </div>
 
             <p class="detail-desc">{{ run['description'] if run['description'] else 'No description provided.' }}</p>
-            
+
             <div class="detail-meta">
                 <div class="meta-item">
                     <div class="label">Realm Time (EU)</div>
@@ -88,20 +88,19 @@
                     <div class="value" data-countdown="{{ run['date'] }}">Loading...</div>
                 </div>
             </div>
-            
+
             {% if session.user %}
                 <div class="signup-form">
                     {% if user_signups %}
                     <h3>Your Signups</h3>
                     {% for s in user_signups %}
                     <div style="display: flex; align-items: center; gap: 1rem; padding: 0.6rem 0.8rem; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 0.4rem; border-left: 3px solid {% if s.get('final_roster') %}var(--accent){% else %}var(--border){% endif %};">
-                        <span style="flex: 1;">{% if s.get('char_name') %}<span style="color:var(--accent); font-weight:700;">{{ s['char_name'] }}</span> · {% endif %}<strong>{{ s['char_class'] }}</strong> — {{ s['spec'] }}
-                        {% if s.get('role_type') == 'tank' %} <span style="color:#00ff88;">(Tank)</span>
-                        {% elif s.get('role_type') == 'healer' %} <span style="color:#00ccff;">(Healer)</span>
-                        {% elif s.get('role_type') == 'backup' %} <span style="color:orange;">(Backup)</span>
-                        {% elif s.get('role_type') == 'loot' %} <span style="color:#c080ff;">(Loot Body)</span>
-                        {% else %} <span style="color:#ff6464;">(DPS)</span>{% endif %}
-                        {% if s.get('final_roster') %} <span style="color:var(--accent); font-size:0.75rem; font-weight:600;">★ ROSTER</span>{% endif %}</span>
+                        <span style="flex: 1; display:inline-flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                            {% set r_icon = role_icons.get(s.get('role_type'), 'dps_icon.png') %}
+                            <img src="/static/icons/{{ r_icon }}" title="{{ s.get('role_type', 'dps')|upper }}" style="width:22px; height:22px; object-fit:contain; flex-shrink:0;" onerror="this.style.display='none'">
+                            {% if s.get('char_name') %}<span style="color:var(--accent); font-weight:700;">{{ s['char_name'] }}</span> · {% endif %}<strong>{{ s['char_class'] }}</strong> — {{ s['spec'] }}
+                            {% if s.get('final_roster') %} <span style="color:var(--accent); font-size:0.75rem; font-weight:600;">★ ROSTER</span>{% endif %}
+                        </span>
                         {% if s.get('final_roster') %}
                         <span style="color:var(--text-muted); font-size:0.78rem; font-style:italic;">🔒 Locked by admin</span>
                         {% else %}
@@ -170,7 +169,7 @@
                                                 style="display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 10px; min-width:70px;">
                                                 {% set spec_icon = spec_icons.get(c['char_class'] ~ ':' ~ sp, spec_icons.get(sp)) %}{% if spec_icon %}<img src="/static/icons/{{ spec_icon }}" style="width:28px;height:28px;border-radius:3px;" onerror="this.style.display='none'">{% endif %}
                                                 <span style="font-size:0.74rem;">{{ sp }}</span>
-                                                <span style="font-size:0.6rem; color:{% if role=='tank' %}#00ff88{% elif role=='healer' %}#00ccff{% else %}#ff6464{% endif %};">{{ role.upper() }}</span>
+                                                <img src="/static/icons/{{ role_icons.get(role, 'dps_icon.png') }}" title="{{ role.upper() }}" style="width:14px;height:14px;object-fit:contain;" onerror="this.style.display='none'">
                                             </button>
                                         {% endif %}{% endfor %}
                                     </div>
@@ -190,7 +189,7 @@
                     {% endif %}
                 </div>
             {% endif %}
-            
+
             <div class="players-section">
                 <h3>Boosters ({{ dps_count }} DPS / {{ healer_count }} Healers / {{ tank_count }} Tanks)</h3>
                 {% if grouped_signups %}
@@ -214,11 +213,8 @@
                             <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
                             {% if s.get('item_level') %}<span style="font-size:0.75rem; color:var(--accent); margin-left:0.3rem;">{{ s['item_level'] }} ilvl</span>{% endif %}
                             <div style="display:flex; gap:4px; align-items:center; margin-left:auto; flex-shrink:0;">
-                                {% if s.get('role_type') == 'tank' %}<span class="status-badge" style="background:#00ff88; color:#000;">TANK</span>
-                                {% elif s.get('role_type') == 'healer' %}<span class="status-badge" style="background:#00ccff; color:#000;">HEALER</span>
-                                {% elif s.get('role_type') == 'backup' %}<span class="status-badge" style="background:orange;">BACKUP</span>
-                                {% elif s.get('role_type') == 'loot' %}<span class="status-badge" style="background:purple;">LB</span>
-                                {% else %}<span class="status-badge" style="background:#ff6464; color:#000;">DPS</span>{% endif %}
+                                {% set role_icon_file = role_icons.get(s.get('role_type'), 'dps_icon.png') %}
+                                <img src="/static/icons/{{ role_icon_file }}" title="{{ s.get('role_type', 'dps')|upper }}" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
                                 {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
                                 {% if session.role == 'admin' %}
                                 <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
@@ -235,7 +231,7 @@
                 <p style="color: var(--text-muted);">No players enlisted yet.</p>
                 {% endif %}
             </div>
-            
+
             <div class="players-section">
                 <h3>Loot Bodies (LB)</h3>
                 {% if signups %}
@@ -253,7 +249,7 @@
                 </div>
                 {% endif %}
             </div>
-            
+
             <div class="players-section">
                 <h3>Backup</h3>
                 {% if signups %}
@@ -273,7 +269,7 @@
             </div>
         </div>
     </div>
-    
+
     <div class="run-sidebar">
         <div class="run-detail" style="position: sticky; top: 90px;">
             <h3 style="margin-bottom: 1rem; color: var(--accent);">★ Final Roster</h3>
@@ -391,7 +387,9 @@ function renderSelections() {
         row.style.cssText = 'display:flex;align-items:center;gap:0.8rem;padding:0.5rem 0.8rem;background:var(--bg-secondary);border-radius:8px;margin-bottom:0.35rem;border-left:3px solid ' + color;
         const ilvlText = s.ilvl ? ' <span style="color:var(--accent);font-size:0.75rem;">' + s.ilvl + ' ilvl</span>' : '';
         const nameText = s.charName ? '<strong>' + s.charName + '</strong> · ' : '';
-        row.innerHTML = '<span style="flex:1">' + nameText + s.cls + ' — ' + s.spec + ilvlText + ' <span style="color:' + color + ';font-size:0.8rem;">(' + s.role.toUpperCase() + ')</span></span>' +
+        const roleIconFile = roleIcons[s.role] || 'dps_icon.png';
+        const roleImg = '<img src="/static/icons/' + roleIconFile + '" title="' + s.role.toUpperCase() + '" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;" onerror="this.style.display=\'none\'">';
+        row.innerHTML = '<span style="flex:1; display:inline-flex; align-items:center; gap:0.5rem;">' + roleImg + '<span>' + nameText + s.cls + ' — ' + s.spec + ilvlText + '</span></span>' +
             '<button type="button" onclick="removeSelection(' + i + ')" style="background:var(--danger);color:#fff;border:none;border-radius:4px;padding:0.2rem 0.5rem;cursor:pointer;font-size:0.8rem;">✕</button>';
         list.appendChild(row);
         [['char_name', s.charName || ''], ['char_class', s.cls], ['spec', s.spec], ['role_type', s.role], ['item_level', s.ilvl || 0]].forEach(([name, val]) => {
