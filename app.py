@@ -289,6 +289,18 @@ def admin_required(f):
 def hash_password(pw):
     return hashlib.sha256(pw.encode()).hexdigest()
 
+def char_saved_difficulties(db, user_id, char_name, week):
+    """Returns the set of difficulties this character is saved on this WoW lockout week
+    (final_roster=1 in an archived run). e.g. {'Mythic'} or {'Heroic','Mythic'}."""
+    if not char_name or not week:
+        return set()
+    rows = db.execute('''
+        SELECT br.date, COALESCE(br.difficulty, 'Heroic') AS difficulty
+        FROM signups s JOIN boost_runs br ON s.boost_run_id = br.id
+        WHERE s.user_id = ? AND s.char_name = ? AND s.final_roster = 1 AND br.archived = 1
+    ''', (user_id, char_name)).fetchall()
+    return {r['difficulty'] for r in rows if week_key(r['date']) == week}
+
 def char_done_this_week(db, user_id, char_name, week):
     """Returns the archived run title if this character completed (final_roster=1) an
     archived run in the same ISO week. Used to lock the character from new signups."""
@@ -647,9 +659,9 @@ def run_detail(run_id):
                 'signups': signup_map[s['user_id']]
             })
 
-    tank_current = sum(1 for s in signups_list if s.get('role_type') == 'tank')
-    healer_current = sum(1 for s in signups_list if s.get('role_type') == 'healer')
-    dps_current = len(signups_list) - tank_current - healer_current
+    tank_current = len({s['user_id'] for s in signups_list if s.get('role_type') == 'tank'})
+    healer_current = len({s['user_id'] for s in signups_list if s.get('role_type') == 'healer'})
+    dps_current = len({s['user_id'] for s in signups_list if s.get('role_type') == 'dps'})
 
     roster_classes = {s['char_class'] for s in signups_list if s.get('final_roster')}
     buffs = [dict(b, covered=(b['cls'] in roster_classes)) for b in RAID_BUFFS]
@@ -709,6 +721,9 @@ def profile(user_id=None):
     characters = db.execute(
         'SELECT * FROM characters WHERE user_id = ? ORDER BY item_level DESC, id ASC', (target_id,)
     ).fetchall()
+    this_week = week_key(datetime.now().strftime('%Y-%m-%d'))
+    char_saves = {c['char_name']: list(char_saved_difficulties(db, target_id, c['char_name'], this_week))
+                  for c in characters}
     payment_chars = db.execute(
         'SELECT * FROM payment_characters WHERE user_id = ? ORDER BY id ASC', (target_id,)
     ).fetchall()
@@ -726,6 +741,7 @@ def profile(user_id=None):
         characters=[dict(c) for c in characters],
         payment_chars=[dict(p) for p in payment_chars],
         signup_history=[dict(s) for s in signup_history],
+        char_saves=char_saves,
         is_own=is_own,
         classes=WOW_CLASSES, specs=WOW_SPECS,
         role_classes=ROLE_CLASSES, class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS, role_icons=ROLE_ICONS,

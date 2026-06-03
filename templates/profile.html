@@ -198,7 +198,19 @@
                     {% endif %}
                 </div>
                 <div class="char-info">
-                    <div class="char-name">{{ c['char_name'] }}{% if c['realm'] %} <span style="color:var(--text-muted); font-weight:400; font-size:0.82rem;">· {{ c['realm'] }}</span>{% endif %}</div>
+                    <div class="char-name" style="display:flex; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+                        <span>{{ c['char_name'] }}</span>
+                        {% if c['realm'] %}<span style="color:var(--text-muted); font-weight:400; font-size:0.82rem;">· {{ c['realm'] }}</span>{% endif %}
+                        {% for diff in char_saves.get(c['char_name'], []) %}
+                            {% if diff == 'Mythic' %}
+                            <span title="Saved on Mythic this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(255,51,102,0.15); color:#ff3366; border:1px solid rgba(255,51,102,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 MYTHIC SAVED</span>
+                            {% elif diff == 'Heroic' %}
+                            <span title="Saved on Heroic this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(0,204,255,0.15); color:#00ccff; border:1px solid rgba(0,204,255,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 HC SAVED</span>
+                            {% elif diff == 'Normal' %}
+                            <span title="Saved on Normal this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(107,255,138,0.15); color:#6bff8a; border:1px solid rgba(107,255,138,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 NM SAVED</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
                     <div class="char-meta">
                         <span class="char-class">{{ c['char_class'] }}</span>
                         {% for sp in c['spec'].split(',') %}{% set sp = sp.strip() %}{% if sp %}
