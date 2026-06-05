@@ -301,19 +301,23 @@ def char_saved_difficulties(db, user_id, char_name, week):
     ''', (user_id, char_name)).fetchall()
     return {r['difficulty'] for r in rows if week_key(r['date']) == week}
 
-def char_done_this_week(db, user_id, char_name, week):
+def char_done_this_week(db, user_id, char_name, week, difficulty=None):
     """Returns the archived run title if this character completed (final_roster=1) an
-    archived run in the same ISO week. Used to lock the character from new signups."""
+    archived run in the same ISO week AND (if difficulty given) of the same difficulty.
+    WoW lockouts are per-difficulty, so Heroic completion does not lock Mythic signups."""
     if not char_name or not week:
         return None
     rows = db.execute('''
-        SELECT br.title, br.date
+        SELECT br.title, br.date, COALESCE(br.difficulty, 'Heroic') AS difficulty
         FROM signups s JOIN boost_runs br ON s.boost_run_id = br.id
         WHERE s.user_id = ? AND s.char_name = ? AND s.final_roster = 1 AND br.archived = 1
     ''', (user_id, char_name)).fetchall()
     for r in rows:
-        if week_key(r['date']) == week:
-            return r['title']
+        if week_key(r['date']) != week:
+            continue
+        if difficulty is not None and r['difficulty'] != difficulty:
+            continue
+        return r['title']
     return None
 
 def week_key(date_str):
@@ -379,7 +383,7 @@ def home():
     if is_admin:
         runs = db.execute('''
             SELECT br.*,
-                (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
+                (SELECT COUNT(DISTINCT user_id) FROM signups WHERE boost_run_id = br.id) as current_players,
                 (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
                 (SELECT MAX(final_roster) FROM signups WHERE boost_run_id = br.id AND user_id = ?) as user_final_roster
             FROM boost_runs br
@@ -389,7 +393,7 @@ def home():
     else:
         runs = db.execute('''
             SELECT br.*,
-                (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players,
+                (SELECT COUNT(DISTINCT user_id) FROM signups WHERE boost_run_id = br.id) as current_players,
                 (SELECT id FROM signups WHERE boost_run_id = br.id AND user_id = ? LIMIT 1) as user_signup_id,
                 (SELECT MAX(final_roster) FROM signups WHERE boost_run_id = br.id AND user_id = ?) as user_final_roster
             FROM boost_runs br
@@ -512,7 +516,7 @@ def archived_runs():
     db = get_db()
     runs = db.execute('''
         SELECT br.*,
-            (SELECT COUNT(*) FROM signups WHERE boost_run_id = br.id) as current_players
+            (SELECT COUNT(DISTINCT user_id) FROM signups WHERE boost_run_id = br.id) as current_players
         FROM boost_runs br
         WHERE br.archived = 1
         ORDER BY date DESC
@@ -591,7 +595,7 @@ def run_detail(run_id):
                     continue
                 char_name = names[i].strip() if i < len(names) else ''
                 ilvl = int(ilevels[i]) if i < len(ilevels) and ilevels[i].isdigit() else 0
-                done_run = char_done_this_week(db, session['user_id'], char_name, this_week)
+                done_run = char_done_this_week(db, session['user_id'], char_name, this_week, difficulty)
                 if done_run:
                     skipped.append(f"{char_name} ({spec}) — already completed '{done_run}' this week (character locked)")
                     continue
@@ -667,11 +671,13 @@ def run_detail(run_id):
     buffs = [dict(b, covered=(b['cls'] in roster_classes)) for b in RAID_BUFFS]
 
     # Characters that completed an archived run this week — locked from new signups
+    # of the SAME difficulty (Heroic lockout does not block Mythic, and vice versa).
     this_week = week_key(datetime.now().strftime('%Y-%m-%d'))
+    run_difficulty = run_dict.get('difficulty') or 'Heroic'
     locked_chars = set()
     if 'user_id' in session:
         for c in user_characters_list:
-            if char_done_this_week(db, session['user_id'], c['char_name'], this_week):
+            if char_done_this_week(db, session['user_id'], c['char_name'], this_week, run_difficulty):
                 locked_chars.add(c['char_name'])
 
     return render_template('run_detail.html', run=run_dict, signups=signups_list,

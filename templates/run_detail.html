@@ -19,10 +19,21 @@
 .btn-class.selected { border-color: var(--accent); background: rgba(0,255,136,0.15); }
 .btn-join { padding: 10px 20px; background: var(--accent); color: #000; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 1rem; }
 .btn-join:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-join-float { position: fixed; bottom: 24px; right: 24px; z-index: 999; padding: 14px 22px; background: var(--accent); color: #000; border: none; border-radius: 50px; cursor: pointer; font-weight: 700; font-size: 1rem; box-shadow: 0 6px 24px rgba(0,255,136,0.45), 0 2px 8px rgba(0,0,0,0.3); display: inline-flex; align-items: center; gap: 8px; transition: transform 0.15s, box-shadow 0.15s; }
+.btn-join-float.is-scroll { background: var(--bg-secondary); color: var(--accent); border: 2px solid var(--accent); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+.btn-join-float.is-scroll .count-badge { display: none; }
+.btn-join-float:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,255,136,0.6), 0 3px 10px rgba(0,0,0,0.35); }
+.btn-join-float .count-badge { background: #000; color: var(--accent); border-radius: 999px; padding: 2px 9px; font-size: 0.78rem; font-weight: 700; }
+@media (max-width: 600px) { .btn-join-float { bottom: 16px; right: 16px; left: 16px; justify-content: center; border-radius: 12px; } }
+#ajax-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--accent); box-shadow: 0 0 10px var(--accent); z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0; pointer-events: none; }
+#ajax-progress.is-loading { opacity: 1; width: 70%; transition: width 8s cubic-bezier(0.1, 0.5, 0.2, 1), opacity 0.15s; }
+#ajax-progress.is-done { width: 100%; opacity: 0; transition: width 0.2s ease, opacity 0.4s ease 0.1s; }
+.run-layout.is-refreshing { opacity: 0.6; pointer-events: none; transition: opacity 0.15s ease; }
 .btn-icon { width: 24px; height: 24px; background: var(--border); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.5rem; color: var(--text-muted); }
 </style>
 <a href="{{ url_for('home') }}" class="back-link">← Back</a>
-<div class="run-layout">
+<div id="ajax-progress" aria-hidden="true"></div>
+<div class="run-layout" id="run-layout">
     <div class="run-main">
         <div class="run-detail">
             <div class="detail-header">
@@ -35,7 +46,7 @@
                 {% else %}
                 <span class="status" style="background:rgba(0,204,255,0.15); color:#00ccff; border:1px solid rgba(0,204,255,0.4);">⚔️ HEROIC</span>
                 {% endif %}
-                <span class="status open">{{ signups|length }} ENLISTED</span>
+                <span class="status open">{{ grouped_signups|length }} ENLISTED</span>
                 {% if session.role == 'admin' %}
                 <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn" style="background: var(--accent); color: #000; margin-left: 1rem;">Edit</a>
                 {% endif %}
@@ -114,7 +125,10 @@
                     {% endfor %}
                     {% endif %}
 
-                    <h3 style="margin-top: 1.2rem;">{% if user_signups %}Add More Signups{% else %}Join the Raid{% endif %}</h3>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-top:1.2rem; flex-wrap:wrap;">
+                        <h3 style="margin:0;">{% if user_signups %}Add More Signups{% else %}Join the Raid{% endif %}</h3>
+                        <button type="button" class="btn-join" id="join-btn-top" onclick="submitTopJoin()" disabled>⚔️ Join Raid</button>
+                    </div>
 
                     {% if not user_characters %}
                     <div style="padding: 1.2rem; background:var(--bg-secondary); border-radius:8px; border-left:3px solid orange;">
@@ -186,6 +200,10 @@
 
                         <button type="submit" class="btn-join" id="join-btn" disabled>⚔️ Join Raid</button>
                     </form>
+
+                    <button type="button" class="btn-join-float is-scroll" id="join-btn-float" onclick="handleFloatClick()">
+                        <span id="join-float-label">⚔️ Sign Up</span> <span class="count-badge" id="join-float-count">0</span>
+                    </button>
                     {% endif %}
                 </div>
             {% endif %}
@@ -399,8 +417,122 @@ function renderSelections() {
         });
     });
     document.getElementById('join-btn').disabled = selections.length === 0;
+    const topBtn = document.getElementById('join-btn-top');
+    if (topBtn) topBtn.disabled = selections.length === 0;
+
+    const floatBtn = document.getElementById('join-btn-float');
+    const floatCount = document.getElementById('join-float-count');
+    const floatLabel = document.getElementById('join-float-label');
+    if (floatBtn && floatCount && floatLabel) {
+        floatCount.textContent = selections.length;
+        if (selections.length > 0) {
+            floatBtn.classList.remove('is-scroll');
+            floatLabel.textContent = '⚔️ Join Raid';
+        } else {
+            floatBtn.classList.add('is-scroll');
+            floatLabel.textContent = '⚔️ Sign Up';
+        }
+    }
+}
+
+function submitTopJoin() {
+    const form = document.getElementById('signup-form');
+    if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+}
+
+function handleFloatClick() {
+    if (selections.length > 0) {
+        const form = document.getElementById('signup-form');
+        if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+    } else {
+        const roster = document.getElementById('char-roster');
+        if (roster) roster.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 }
 
 document.addEventListener('DOMContentLoaded', loadIcons);
+
+// --- AJAX raid-view refresh: no full page reloads on signup/cancel/roster/attendance ---
+const RUN_URL = window.location.pathname;
+let ajaxBusy = false;
+
+function setBusy(on) {
+    const bar = document.getElementById('ajax-progress');
+    const layout = document.getElementById('run-layout');
+    if (!bar || !layout) return;
+    if (on) {
+        bar.classList.remove('is-done');
+        bar.classList.add('is-loading');
+        layout.classList.add('is-refreshing');
+    } else {
+        bar.classList.remove('is-loading');
+        bar.classList.add('is-done');
+        layout.classList.remove('is-refreshing');
+        setTimeout(() => bar.classList.remove('is-done'), 500);
+    }
+}
+
+function swapFromHTML(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const newLayout = doc.getElementById('run-layout');
+    const currentLayout = document.getElementById('run-layout');
+    if (newLayout && currentLayout) {
+        currentLayout.innerHTML = newLayout.innerHTML;
+    }
+    // Swap flash messages too (rendered in base.html .container)
+    const newFlash = doc.querySelectorAll('.container > .flash');
+    const container = document.querySelector('.container');
+    if (container) {
+        container.querySelectorAll(':scope > .flash').forEach(el => el.remove());
+        newFlash.forEach(f => container.insertBefore(f.cloneNode(true), container.firstChild));
+        // Auto-dismiss flashes after 4s
+        setTimeout(() => {
+            document.querySelectorAll('.container > .flash').forEach(el => {
+                el.style.transition = 'opacity 0.4s ease';
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 400);
+            });
+        }, 4000);
+    }
+    // Reset signup picker state — the server has consumed the previous selections
+    selections = [];
+    renderSelections();
+    signMode = 'normal';
+    setSignMode('normal');
+    loadIcons();
+    updateCountdowns();
+}
+
+async function ajaxSubmit(form) {
+    if (ajaxBusy) return;
+    ajaxBusy = true;
+    setBusy(true);
+    try {
+        const res = await fetch(form.getAttribute('action') || RUN_URL, {
+            method: 'POST',
+            body: new FormData(form),
+            redirect: 'follow',
+            credentials: 'same-origin'
+        });
+        const html = await res.text();
+        swapFromHTML(html);
+    } catch (err) {
+        console.error('AJAX submit failed, falling back to reload', err);
+        window.location.reload();
+    } finally {
+        setBusy(false);
+        ajaxBusy = false;
+    }
+}
+
+document.addEventListener('submit', function(e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const layout = document.getElementById('run-layout');
+    if (!layout || !layout.contains(form)) return;
+    if ((form.method || 'get').toLowerCase() !== 'post') return;
+    e.preventDefault();
+    ajaxSubmit(form);
+}, true);
 </script>
 {% endblock %}
