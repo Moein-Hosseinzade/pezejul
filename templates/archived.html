@@ -7,16 +7,35 @@
 {% if runs %}
 <div class="runs-grid">
     {% for run in runs %}
-    <div class="run-card" style="opacity: 0.7;">
+    <div class="run-card" style="opacity: 0.85;">
         <div class="run-header">
             <h3 class="run-title">{{ run['title'] }}</h3>
             <span class="status full">ARCHIVED</span>
+            {% set diff = run['difficulty'] if run['difficulty'] else 'Heroic' %}
+            {% if diff == 'Mythic' %}
+            <span class="status" style="background:rgba(255,51,102,0.15); color:#ff3366; border:1px solid rgba(255,51,102,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">🔥 MYTHIC</span>
+            {% elif diff == 'Normal' %}
+            <span class="status" style="background:rgba(107,255,138,0.15); color:#6bff8a; border:1px solid rgba(107,255,138,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">🟢 NORMAL</span>
+            {% else %}
+            <span class="status" style="background:rgba(0,204,255,0.15); color:#00ccff; border:1px solid rgba(0,204,255,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">⚔️ HEROIC</span>
+            {% endif %}
         </div>
-        <p class="run-desc">{{ run['description'][:120] if run['description'] else 'No description provided.' }}</p>
+        <p class="run-desc">{{ run['description'][:120] if run['description'] else 'No description provided.' }}{% if run['description'] and run['description']|length > 120 %}…{% endif %}</p>
         <div class="run-meta">
             <span>{{ run['date'] }}</span>
             <span>{{ run['current_players'] }} BOOSTERS</span>
         </div>
+        <a href="{{ url_for('run_detail', run_id=run['id']) }}" class="btn btn-primary">🔍 Check Raid</a>
+        {% if session.role == 'admin' %}
+        <div class="admin-actions">
+            <form method="post" action="{{ url_for('unarchive_run', run_id=run['id']) }}" onsubmit="return confirm('Unarchive this raid? It will reappear on the home page.');">
+                <button type="submit" class="btn btn-archive" title="Unarchive">📤 Unarchive</button>
+            </form>
+            <form method="post" action="{{ url_for('delete_run', run_id=run['id']) }}" onsubmit="return confirm('Permanently delete this archived raid? This cannot be undone.');">
+                <button type="submit" class="btn btn-delete" title="Delete">🗑️</button>
+            </form>
+        </div>
+        {% endif %}
     </div>
     {% endfor %}
 </div>

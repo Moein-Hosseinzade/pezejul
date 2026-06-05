@@ -48,7 +48,21 @@
                 {% endif %}
                 <span class="status open">{{ grouped_signups|length }} ENLISTED</span>
                 {% if session.role == 'admin' %}
-                <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn" style="background: var(--accent); color: #000; margin-left: 1rem;">Edit</a>
+                <div style="display:inline-flex; gap:0.4rem; margin-left:1rem; align-items:center;">
+                    <a href="{{ url_for('edit_run', run_id=run['id']) }}" class="btn" style="background: var(--accent); color: #000;">✏️ Edit</a>
+                    {% if run['archived'] %}
+                    <form method="post" action="{{ url_for('unarchive_run', run_id=run['id']) }}" data-noajax style="margin:0;">
+                        <button type="submit" class="btn btn-archive" title="Unarchive">📤 Unarchive</button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="{{ url_for('archive_run', run_id=run['id']) }}" data-noajax onsubmit="return confirm('Archive this raid? It will be hidden from the home page.');" style="margin:0;">
+                        <button type="submit" class="btn btn-archive" title="Archive">📦 Archive</button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('delete_run', run_id=run['id']) }}" data-noajax onsubmit="return confirm('Permanently delete this raid? This cannot be undone.');" style="margin:0;">
+                        <button type="submit" class="btn btn-delete" title="Delete">🗑️ Delete</button>
+                    </form>
+                </div>
                 {% endif %}
             </div>
 
@@ -528,6 +542,7 @@ async function ajaxSubmit(form) {
 document.addEventListener('submit', function(e) {
     const form = e.target;
     if (!(form instanceof HTMLFormElement)) return;
+    if (form.hasAttribute('data-noajax')) return; // Archive/Delete/Unarchive — let browser navigate
     const layout = document.getElementById('run-layout');
     if (!layout || !layout.contains(form)) return;
     if ((form.method || 'get').toLowerCase() !== 'post') return;

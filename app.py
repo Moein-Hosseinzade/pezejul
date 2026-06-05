@@ -1,6 +1,9 @@
 """NAKAMA - WoW Raid Manager"""
 import sqlite3
 import hashlib
+import logging
+import traceback
+from logging.handlers import RotatingFileHandler
 from flask import Flask, render_template, request, redirect, url_for, session, g, flash
 from functools import wraps
 from collections import defaultdict
@@ -10,6 +13,47 @@ from datetime import datetime, timedelta
 app = Flask(__name__)
 app.secret_key = 'nakama-secret-key-dev'
 app.permanent_session_lifetime = timedelta(days=2)
+
+# --- Logging: write everything to logs/nakama.log AND show on console ---
+LOG_DIR = os.path.join(os.path.dirname(__file__), 'logs')
+os.makedirs(LOG_DIR, exist_ok=True)
+LOG_PATH = os.path.join(LOG_DIR, 'nakama.log')
+
+_log_fmt = logging.Formatter(
+    '[%(asctime)s] %(levelname)s in %(module)s: %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+_file_handler = RotatingFileHandler(LOG_PATH, maxBytes=2_000_000, backupCount=5, encoding='utf-8')
+_file_handler.setFormatter(_log_fmt)
+_file_handler.setLevel(logging.INFO)
+
+_stream_handler = logging.StreamHandler()
+_stream_handler.setFormatter(_log_fmt)
+_stream_handler.setLevel(logging.INFO)
+
+for _h in (_file_handler, _stream_handler):
+    if _h not in app.logger.handlers:
+        app.logger.addHandler(_h)
+app.logger.setLevel(logging.INFO)
+# Also capture werkzeug (request) logs and uncaught exceptions
+logging.getLogger('werkzeug').addHandler(_file_handler)
+logging.getLogger().addHandler(_file_handler)
+app.logger.info('Nakama starting — logging to %s', LOG_PATH)
+
+@app.errorhandler(Exception)
+def _log_unhandled(e):
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
+    app.logger.error(
+        'Unhandled exception on %s %s\n%s',
+        request.method, request.path, traceback.format_exc()
+    )
+    # In debug mode, re-raise so Flask's interactive debugger still works
+    if app.debug:
+        raise e
+    return ('<h1>500 — Internal Server Error</h1>'
+            '<p>Something went wrong. Check logs/nakama.log for details.</p>'), 500
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'wowraids.db')
 AVATAR_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'avatars')
@@ -500,6 +544,15 @@ def archive_run(run_id):
     flash('Raid archived')
     return redirect(url_for('home'))
 
+@app.route('/unarchive/<int:run_id>', methods=['POST'])
+@admin_required
+def unarchive_run(run_id):
+    db = get_db()
+    db.execute('UPDATE boost_runs SET archived = 0 WHERE id = ?', (run_id,))
+    db.commit()
+    flash('Raid unarchived')
+    return redirect(url_for('archived_runs'))
+
 @app.route('/delete/<int:run_id>', methods=['POST'])
 @admin_required
 def delete_run(run_id):
@@ -670,14 +723,15 @@ def run_detail(run_id):
     roster_classes = {s['char_class'] for s in signups_list if s.get('final_roster')}
     buffs = [dict(b, covered=(b['cls'] in roster_classes)) for b in RAID_BUFFS]
 
-    # Characters that completed an archived run this week — locked from new signups
-    # of the SAME difficulty (Heroic lockout does not block Mythic, and vice versa).
-    this_week = week_key(datetime.now().strftime('%Y-%m-%d'))
+    # Characters that completed an archived run in the SAME WoW lockout week as THIS
+    # run (Wed-to-Wed, EU reset) and of the SAME difficulty are locked from signing up.
+    # Key off the run's date, not today, so different lockout weeks don't share locks.
+    run_week = week_key(run_dict['date'])
     run_difficulty = run_dict.get('difficulty') or 'Heroic'
     locked_chars = set()
     if 'user_id' in session:
         for c in user_characters_list:
-            if char_done_this_week(db, session['user_id'], c['char_name'], this_week, run_difficulty):
+            if char_done_this_week(db, session['user_id'], c['char_name'], run_week, run_difficulty):
                 locked_chars.add(c['char_name'])
 
     return render_template('run_detail.html', run=run_dict, signups=signups_list,
