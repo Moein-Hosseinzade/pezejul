@@ -30,6 +30,10 @@
                 {% if u['role'] == 'admin' %}<span style="color:var(--accent); font-size:0.7rem; margin-left:0.3rem;">★ ADMIN</span>{% endif %}
             </div>
             <div class="user-stats">
+                {% set player_role = u.get('player_role', 'trainee') %}
+                <span style="{% if player_role == 'trial' %}color:#4287f5; font-weight:600;{% elif player_role == 'raider' %}color:var(--accent); font-weight:600;{% else %}color:#ffc107; font-weight:600;{% endif %}">
+                    {% if player_role == 'trial' %}🔵 Trial{% elif player_role == 'raider' %}🟢 Raider{% else %}🟡 Trainee{% endif %}
+                </span>
                 <span>⚔️ {{ u['char_count'] }} chars</span>
                 <span>📋 {{ u['signup_count'] }} signups</span>
             </div>

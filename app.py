@@ -211,6 +211,10 @@ def init_db():
             conn.execute('ALTER TABLE users ADD COLUMN sheba_number TEXT')
         except:
             pass
+        try:
+            conn.execute('ALTER TABLE users ADD COLUMN player_role TEXT DEFAULT "trainee"')
+        except:
+            pass
         conn.execute('''CREATE TABLE IF NOT EXISTS characters (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
@@ -379,6 +383,19 @@ def week_key(date_str):
         except ValueError:
             continue
     return None
+
+def get_week_boundaries(date=None):
+    """Returns (week_start, week_end) for the WoW week containing the given date.
+    WoW week: Wednesday to Tuesday (inclusive).
+    Default date is today."""
+    if date is None:
+        date = datetime.now()
+    elif isinstance(date, str):
+        date = datetime.strptime(date, '%Y-%m-%d')
+
+    week_start = datetime.strptime(week_key(date.strftime('%Y-%m-%d')), '%Y-%m-%d')
+    week_end = week_start + timedelta(days=6)  # Tuesday of the same week
+    return week_start, week_end
 
 def weekly_conflict(db, user_id, char_name, run_id, difficulty, week):
     """Returns the conflicting raid (title, id) if this char already has a signup
@@ -642,6 +659,14 @@ def run_detail(run_id):
             note = request.form.get('note', '')
             difficulty = (run['difficulty'] if run['difficulty'] else 'Heroic')
             this_week = week_key(run['date'])
+
+            # Count current tank/healer signups
+            tank_limit = run['tank_limit'] or 2
+            healer_limit = run['healer_limit'] or 2
+            current_signups = db.execute('SELECT user_id, role_type FROM signups WHERE boost_run_id = ?', (run_id,)).fetchall()
+            tank_count = len({s['user_id'] for s in current_signups if s['role_type'] == 'tank'})
+            healer_count = len({s['user_id'] for s in current_signups if s['role_type'] == 'healer'})
+
             added, skipped = 0, []
             for i, (char_class, spec, role_type) in enumerate(zip(classes, specs, roles)):
                 if not (char_class and spec and role_type):
@@ -656,9 +681,20 @@ def run_detail(run_id):
                 if conflict:
                     skipped.append(f"{char_name} ({spec}) — already on roster in '{conflict['title']}' this week")
                     continue
+
+                # Check role limits - only enforce for primary roles, allow backup signups
+                final_role_type = role_type
+                if role_type != 'backup':  # Only reject primary roles when full
+                    if role_type == 'tank' and tank_count >= tank_limit:
+                        skipped.append(f"{char_name} ({spec}) as Tank — tank slots full ({tank_count}/{tank_limit}), sign as backup instead")
+                        continue
+                    elif role_type == 'healer' and healer_count >= healer_limit:
+                        skipped.append(f"{char_name} ({spec}) as Healer — healer slots full ({healer_count}/{healer_limit}), sign as backup instead")
+                        continue
+
                 db.execute('''INSERT INTO signups (user_id, boost_run_id, char_name, char_class, spec, note, role_type, item_level)
                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
-                         (session['user_id'], run_id, char_name, char_class, spec, note, role_type, ilvl))
+                         (session['user_id'], run_id, char_name, char_class, spec, note, final_role_type, ilvl))
                 added += 1
             db.commit()
             if added:
@@ -680,7 +716,7 @@ def run_detail(run_id):
         return redirect(url_for('run_detail', run_id=run_id))
 
     signups = db.execute('''
-        SELECT s.*, u.username
+        SELECT s.*, u.username, u.player_role
         FROM signups s
         JOIN users u ON s.user_id = u.id
         WHERE s.boost_run_id = ?
@@ -713,6 +749,7 @@ def run_detail(run_id):
             grouped_signups.append({
                 'user_id': s['user_id'],
                 'username': s['username'],
+                'player_role': s.get('player_role') or 'trainee',
                 'signups': signup_map[s['user_id']]
             })
 
@@ -734,6 +771,9 @@ def run_detail(run_id):
             if char_done_this_week(db, session['user_id'], c['char_name'], run_week, run_difficulty):
                 locked_chars.add(c['char_name'])
 
+    tank_limit = run_dict.get('tank_limit') or 2
+    healer_limit = run_dict.get('healer_limit') or 2
+
     return render_template('run_detail.html', run=run_dict, signups=signups_list,
                      grouped_signups=grouped_signups,
                      user_signups=user_signups_list,
@@ -742,6 +782,7 @@ def run_detail(run_id):
                      role_classes=ROLE_CLASSES, role_icons=ROLE_ICONS, class_icons=CLASS_ICONS, spec_icons=SPEC_ICONS,
                      spec_to_role=SPEC_TO_ROLE,
                      tank_count=tank_current, healer_count=healer_current, dps_count=dps_current,
+                     tank_limit=tank_limit, healer_limit=healer_limit,
                      raid_buffs=buffs, locked_chars=locked_chars)
 
 @app.route('/roster/<int:run_id>/<int:signup_id>', methods=['POST'])
@@ -764,6 +805,30 @@ def remove_signup(run_id, signup_id):
     flash('Member removed')
     return redirect(url_for('run_detail', run_id=run_id))
 
+@app.route('/assign-player-role/<int:user_id>', methods=['POST'])
+@admin_required
+def assign_player_role(user_id):
+    """Admin-only endpoint to assign player roles (trial, trainee, raider)"""
+    db = get_db()
+    new_role = request.form.get('player_role', '').strip()
+    run_id = request.form.get('run_id')
+
+    # Validate role
+    if new_role not in ('trial', 'trainee', 'raider'):
+        flash('Invalid player role')
+        if run_id:
+            return redirect(url_for('run_detail', run_id=run_id))
+        return redirect(url_for('users_list'))
+
+    # Update user's player role
+    db.execute('UPDATE users SET player_role = ? WHERE id = ?', (new_role, user_id))
+    db.commit()
+    flash(f'Player role updated to {new_role}')
+
+    if run_id:
+        return redirect(url_for('run_detail', run_id=run_id))
+    return redirect(url_for('profile', user_id=user_id))
+
 @app.route('/profile')
 @app.route('/profile/<int:user_id>')
 @login_required
@@ -774,7 +839,7 @@ def profile(user_id=None):
     if not is_own and session.get('role') != 'admin':
         flash('Admin only')
         return redirect(url_for('profile'))
-    user = db.execute('SELECT id, username, role, created_at, discord_tag, oblivion_tag, dawn_tag, avatar, sheba_number FROM users WHERE id = ?', (target_id,)).fetchone()
+    user = db.execute('SELECT id, username, role, created_at, discord_tag, oblivion_tag, dawn_tag, avatar, sheba_number, player_role FROM users WHERE id = ?', (target_id,)).fetchone()
     if not user:
         flash('User not found')
         return redirect(url_for('home'))
@@ -782,6 +847,7 @@ def profile(user_id=None):
         'SELECT * FROM characters WHERE user_id = ? ORDER BY item_level DESC, id ASC', (target_id,)
     ).fetchall()
     this_week = week_key(datetime.now().strftime('%Y-%m-%d'))
+    week_start, week_end = get_week_boundaries()
     char_saves = {c['char_name']: list(char_saved_difficulties(db, target_id, c['char_name'], this_week))
                   for c in characters}
     payment_chars = db.execute(
@@ -793,9 +859,9 @@ def profile(user_id=None):
                br.archived, COALESCE(br.difficulty, 'Heroic') AS difficulty
         FROM signups s
         JOIN boost_runs br ON s.boost_run_id = br.id
-        WHERE s.user_id = ?
+        WHERE s.user_id = ? AND br.date >= ? AND br.date <= ?
         ORDER BY br.date DESC, s.id DESC
-    ''', (target_id,)).fetchall()
+    ''', (target_id, week_start.strftime('%Y-%m-%d'), week_end.strftime('%Y-%m-%d'))).fetchall()
     return render_template('profile.html',
         profile_user=dict(user),
         characters=[dict(c) for c in characters],
@@ -852,7 +918,7 @@ def grant_admin(user_id):
 def users_list():
     db = get_db()
     rows = db.execute('''
-        SELECT u.id, u.username, u.role, u.created_at,
+        SELECT u.id, u.username, u.role, u.player_role, u.created_at,
             (SELECT COUNT(*) FROM characters WHERE user_id = u.id) AS char_count,
             (SELECT COUNT(*) FROM signups WHERE user_id = u.id) AS signup_count
         FROM users u
@@ -1007,4 +1073,4 @@ def upload_avatar():
 
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=False, host='0.0.0.0', port=5000)

@@ -25,17 +25,17 @@
             <span>{{ run['date'] }}</span>
             <span>{{ run['current_players'] }} BOOSTERS</span>
         </div>
-        <a href="{{ url_for('run_detail', run_id=run['id']) }}" class="btn btn-primary">🔍 Check Raid</a>
-        {% if session.role == 'admin' %}
-        <div class="admin-actions">
-            <form method="post" action="{{ url_for('unarchive_run', run_id=run['id']) }}" onsubmit="return confirm('Unarchive this raid? It will reappear on the home page.');">
-                <button type="submit" class="btn btn-archive" title="Unarchive">📤 Unarchive</button>
+        <div style="display:flex; gap:0.4rem; align-items:center; margin-top:0.75rem; flex-wrap:wrap;">
+            <a href="{{ url_for('run_detail', run_id=run['id']) }}" class="btn btn-primary" style="flex:1; padding:0.45rem 0.7rem; font-size:0.75rem; margin-top:0;">🔍 Check</a>
+            {% if session.role == 'admin' %}
+            <form method="post" action="{{ url_for('unarchive_run', run_id=run['id']) }}" onsubmit="return confirm('Unarchive this raid? It will reappear on the home page.');" style="margin:0;">
+                <button type="submit" class="btn btn-archive" title="Unarchive" style="padding:0.45rem 0.6rem; font-size:0.75rem; margin-top:0;">📤</button>
             </form>
-            <form method="post" action="{{ url_for('delete_run', run_id=run['id']) }}" onsubmit="return confirm('Permanently delete this archived raid? This cannot be undone.');">
-                <button type="submit" class="btn btn-delete" title="Delete">🗑️</button>
+            <form method="post" action="{{ url_for('delete_run', run_id=run['id']) }}" onsubmit="return confirm('Permanently delete this archived raid? This cannot be undone.');" style="margin:0;">
+                <button type="submit" class="btn btn-delete" title="Delete" style="padding:0.45rem 0.6rem; font-size:0.75rem; margin-top:0;">🗑️</button>
             </form>
+            {% endif %}
         </div>
-        {% endif %}
     </div>
     {% endfor %}
 </div>

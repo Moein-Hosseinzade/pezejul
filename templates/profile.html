@@ -42,6 +42,10 @@
                     <h1>{{ profile_user['username'] }}</h1>
                     <div class="meta">
                         {% if profile_user['role'] == 'admin' %}<span style="color:var(--accent); font-weight:600;">★ ADMIN</span> · {% endif %}
+                        {% set player_role = profile_user.get('player_role', 'trainee') %}
+                        <span style="{% if player_role == 'trial' %}color:#4287f5; font-weight:600;{% elif player_role == 'raider' %}color:var(--accent); font-weight:600;{% else %}color:#ffc107; font-weight:600;{% endif %}">
+                            {% if player_role == 'trial' %}🔵 Trial{% elif player_role == 'raider' %}🟢 Raider{% else %}🟡 Trainee{% endif %}
+                        </span> ·
                         Joined {{ profile_user['created_at'][:10] }}
                     </div>
                 </div>
@@ -49,16 +53,41 @@
             {% if not is_own %}
             <p style="color:var(--text-muted); font-size:0.85rem;">Viewing as admin — you cannot change this user's password or characters.</p>
             {% if session.role == 'admin' %}
-            <form method="post" action="{{ url_for('grant_admin', user_id=profile_user['id']) }}"
-                  onsubmit="return confirm('{% if profile_user.role == 'admin' %}Demote {{ profile_user.username }} from admin?{% else %}Grant admin privileges to {{ profile_user.username }}?{% endif %}')"
-                  style="margin-top:0.8rem;">
-                {% if profile_user.role == 'admin' %}
-                <button type="submit" class="btn" style="background:transparent; color:var(--danger); border:1px solid var(--danger); padding:0.5rem 1rem; font-size:0.8rem; margin-top:0;">⬇️ Demote from Admin</button>
-                {% else %}
-                <button type="submit" class="btn btn-primary" style="padding:0.5rem 1rem; font-size:0.8rem; margin-top:0;">⬆️ Promote to Admin</button>
-                {% endif %}
-            </form>
+            <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.8rem; align-items:center;">
+                <form method="post" action="{{ url_for('grant_admin', user_id=profile_user['id']) }}"
+                      onsubmit="return confirm('{% if profile_user.role == 'admin' %}Demote {{ profile_user.username }} from admin?{% else %}Grant admin privileges to {{ profile_user.username }}?{% endif %}')"
+                      style="margin:0;">
+                    {% if profile_user.role == 'admin' %}
+                    <button type="submit" class="btn" style="background:transparent; color:var(--danger); border:1px solid var(--danger); padding:0.5rem 1rem; font-size:0.8rem; margin-top:0;">⬇️ Demote from Admin</button>
+                    {% else %}
+                    <button type="submit" class="btn btn-primary" style="padding:0.5rem 1rem; font-size:0.8rem; margin-top:0;">⬆️ Promote to Admin</button>
+                    {% endif %}
+                </form>
+                <form method="post" action="{{ url_for('assign_player_role', user_id=profile_user['id']) }}" style="display:inline-flex; align-items:center; gap:0.4rem; margin:0;">
+                    {% set cur_pr = profile_user.get('player_role') or 'trainee' %}
+                    <select name="player_role" style="padding:0.45rem 0.6rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.85rem;">
+                        <option value="trial" {% if cur_pr == 'trial' %}selected{% endif %}>🔵 Trial</option>
+                        <option value="trainee" {% if cur_pr == 'trainee' %}selected{% endif %}>🟡 Trainee</option>
+                        <option value="raider" {% if cur_pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary" style="padding:0.45rem 0.8rem; font-size:0.8rem; margin-top:0; white-space:nowrap;">Set Role</button>
+                </form>
+            </div>
             {% endif %}
+            {% endif %}
+            {% if is_own and session.role == 'admin' %}
+            <div style="margin-top:0.8rem; padding-top:0.8rem; border-top:1px solid var(--border);">
+                <form method="post" action="{{ url_for('assign_player_role', user_id=profile_user['id']) }}" style="display:inline-flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Your player role:</span>
+                    {% set cur_pr = profile_user.get('player_role') or 'trainee' %}
+                    <select name="player_role" style="padding:0.45rem 0.6rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.85rem;">
+                        <option value="trial" {% if cur_pr == 'trial' %}selected{% endif %}>🔵 Trial</option>
+                        <option value="trainee" {% if cur_pr == 'trainee' %}selected{% endif %}>🟡 Trainee</option>
+                        <option value="raider" {% if cur_pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary" style="padding:0.45rem 0.8rem; font-size:0.8rem; margin-top:0;">Set Role</button>
+                </form>
+            </div>
             {% endif %}
         </div>
 
@@ -129,6 +158,14 @@
             </form>
             {% endif %}
             {% endif %}
+            {% endif %}
+            {% if not is_own and session.role == 'admin' %}
+            <form method="post" action="{{ url_for('set_oblivion', user_id=profile_user['id']) }}" style="display:flex; align-items:center; gap:0.7rem; margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border);">
+                <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ff6600; min-width:70px;">OBLIVION</span>
+                <input type="text" name="oblivion_tag" value="{{ profile_user.get('oblivion_tag') or '' }}" placeholder="Set oblivion tag"
+                       style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid #ff6600; border-radius:6px; color:var(--text); font-size:0.9rem;">
+                <button type="submit" class="btn btn-primary btn-compact" style="margin-top:0; white-space:nowrap;">Set</button>
+            </form>
             {% endif %}
 
         </div>
@@ -265,7 +302,8 @@
 
 <!-- Signup History (full width below the grid) -->
 <div class="profile-card" style="margin-top:1.5rem;">
-    <h3 style="margin-bottom:1rem;">📜 Raid Signups History ({{ signup_history|length }})</h3>
+    <h3 style="margin-bottom:1rem;">� This Week's Raid Signups ({{ signup_history|length }})</h3>
+    <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">WoW week: Wednesday to Tuesday (EU reset)</div>
     {% if signup_history %}
     <div style="display:flex; flex-direction:column; gap:0.5rem;">
         {% for s in signup_history %}

@@ -53,6 +53,16 @@
                 <input type="hidden" name="date" id="date-hidden">
                 <small style="color: var(--text-muted); font-size: 0.8rem;">Click the field to open a calendar</small>
             </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                <div class="form-group">
+                    <label>Tank Limit</label>
+                    <input type="number" name="tank_limit" value="2" min="1" max="10" style="width:100%;">
+                </div>
+                <div class="form-group">
+                    <label>Healer Limit</label>
+                    <input type="number" name="healer_limit" value="2" min="1" max="10" style="width:100%;">
+                </div>
+            </div>
             <script>
             (function () {
                 const hidden = document.getElementById('date-hidden');
