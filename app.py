@@ -14,7 +14,7 @@ app = Flask(__name__)
 app.secret_key = 'nakama-secret-key-dev'
 app.permanent_session_lifetime = timedelta(days=2)
 
-# --- Logging: write everything to logs/nakama.log AND show on console ---
+# --- Logging: errors only to logs/nakama.log, suppress HTTP request noise ---
 LOG_DIR = os.path.join(os.path.dirname(__file__), 'logs')
 os.makedirs(LOG_DIR, exist_ok=True)
 LOG_PATH = os.path.join(LOG_DIR, 'nakama.log')
@@ -25,20 +25,19 @@ _log_fmt = logging.Formatter(
 )
 _file_handler = RotatingFileHandler(LOG_PATH, maxBytes=2_000_000, backupCount=5, encoding='utf-8')
 _file_handler.setFormatter(_log_fmt)
-_file_handler.setLevel(logging.INFO)
+_file_handler.setLevel(logging.ERROR)
 
 _stream_handler = logging.StreamHandler()
 _stream_handler.setFormatter(_log_fmt)
-_stream_handler.setLevel(logging.INFO)
+_stream_handler.setLevel(logging.ERROR)
 
 for _h in (_file_handler, _stream_handler):
     if _h not in app.logger.handlers:
         app.logger.addHandler(_h)
-app.logger.setLevel(logging.INFO)
-# Also capture werkzeug (request) logs and uncaught exceptions
-logging.getLogger('werkzeug').addHandler(_file_handler)
+app.logger.setLevel(logging.ERROR)
+# Suppress werkzeug's per-request INFO lines — only let errors through
+logging.getLogger('werkzeug').setLevel(logging.ERROR)
 logging.getLogger().addHandler(_file_handler)
-app.logger.info('Nakama starting — logging to %s', LOG_PATH)
 
 @app.errorhandler(Exception)
 def _log_unhandled(e):
@@ -184,6 +183,10 @@ def init_db():
         except:
             pass
         try:
+            conn.execute('ALTER TABLE boost_runs ADD COLUMN dps_limit INTEGER DEFAULT 0')
+        except:
+            pass
+        try:
             conn.execute('ALTER TABLE signups ADD COLUMN char_name TEXT')
         except:
             pass
@@ -274,6 +277,7 @@ def init_db():
         archived INTEGER DEFAULT 0,
         tank_limit INTEGER DEFAULT 2,
         healer_limit INTEGER DEFAULT 2,
+        dps_limit INTEGER DEFAULT 0,
         difficulty TEXT DEFAULT 'Heroic',
         attendance TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -537,6 +541,7 @@ def create_run():
         date_input = request.form['date']
         tank_limit = request.form.get('tank_limit', 2)
         healer_limit = request.form.get('healer_limit', 2)
+        dps_limit = request.form.get('dps_limit', 0)
         difficulty = request.form.get('difficulty', 'Heroic')
         if difficulty not in ('Normal', 'Heroic', 'Mythic'):
             difficulty = 'Heroic'
@@ -545,8 +550,8 @@ def create_run():
         date = f"{year}-{date_input}"
 
         db = get_db()
-        db.execute('INSERT INTO boost_runs (title, description, date, tank_limit, healer_limit, difficulty) VALUES (?, ?, ?, ?, ?, ?)',
-                  (title, description, date, tank_limit, healer_limit, difficulty))
+        db.execute('INSERT INTO boost_runs (title, description, date, tank_limit, healer_limit, dps_limit, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                  (title, description, date, tank_limit, healer_limit, dps_limit, difficulty))
         db.commit()
         return redirect(url_for('home'))
 
@@ -609,6 +614,7 @@ def edit_run(run_id):
         date_input = request.form['date']
         tank_limit = request.form.get('tank_limit', 2)
         healer_limit = request.form.get('healer_limit', 2)
+        dps_limit = request.form.get('dps_limit', 0)
         difficulty = request.form.get('difficulty', 'Heroic')
         if difficulty not in ('Normal', 'Heroic', 'Mythic'):
             difficulty = 'Heroic'
@@ -619,8 +625,8 @@ def edit_run(run_id):
         else:
             date = f"{datetime.now().year}-{date_input}"
 
-        db.execute('UPDATE boost_runs SET title = ?, description = ?, date = ?, tank_limit = ?, healer_limit = ?, difficulty = ? WHERE id = ?',
-                  (title, description, date, tank_limit, healer_limit, difficulty, run_id))
+        db.execute('UPDATE boost_runs SET title = ?, description = ?, date = ?, tank_limit = ?, healer_limit = ?, dps_limit = ?, difficulty = ? WHERE id = ?',
+                  (title, description, date, tank_limit, healer_limit, dps_limit, difficulty, run_id))
         db.commit()
         flash('Raid updated!')
         return redirect(url_for('run_detail', run_id=run_id))
@@ -660,12 +666,14 @@ def run_detail(run_id):
             difficulty = (run['difficulty'] if run['difficulty'] else 'Heroic')
             this_week = week_key(run['date'])
 
-            # Count current tank/healer signups
+            # Count current tank/healer/dps signups
             tank_limit = run['tank_limit'] or 2
             healer_limit = run['healer_limit'] or 2
+            dps_limit = run['dps_limit'] or 0
             current_signups = db.execute('SELECT user_id, role_type FROM signups WHERE boost_run_id = ?', (run_id,)).fetchall()
             tank_count = len({s['user_id'] for s in current_signups if s['role_type'] == 'tank'})
             healer_count = len({s['user_id'] for s in current_signups if s['role_type'] == 'healer'})
+            dps_count = len({s['user_id'] for s in current_signups if s['role_type'] == 'dps'})
 
             added, skipped = 0, []
             for i, (char_class, spec, role_type) in enumerate(zip(classes, specs, roles)):
@@ -690,6 +698,9 @@ def run_detail(run_id):
                         continue
                     elif role_type == 'healer' and healer_count >= healer_limit:
                         skipped.append(f"{char_name} ({spec}) as Healer — healer slots full ({healer_count}/{healer_limit}), sign as backup instead")
+                        continue
+                    elif role_type == 'dps' and dps_limit > 0 and dps_count >= dps_limit:
+                        skipped.append(f"{char_name} ({spec}) as DPS — dps slots full ({dps_count}/{dps_limit}), sign as backup instead")
                         continue
 
                 db.execute('''INSERT INTO signups (user_id, boost_run_id, char_name, char_class, spec, note, role_type, item_level)
@@ -814,7 +825,7 @@ def assign_player_role(user_id):
     run_id = request.form.get('run_id')
 
     # Validate role
-    if new_role not in ('trial', 'trainee', 'raider'):
+    if new_role not in ('trial', 'trainee', 'raider', 'mainteam'):
         flash('Invalid player role')
         if run_id:
             return redirect(url_for('run_detail', run_id=run_id))
@@ -1002,6 +1013,27 @@ def delete_character(char_id):
         db.commit()
         flash('Character removed')
     return redirect(url_for('profile', user_id=char['user_id']) if char and char['user_id'] != session['user_id'] else url_for('profile'))
+
+@app.route('/admin/user/<int:user_id>/change-password', methods=['POST'])
+@admin_required
+def admin_change_password(user_id):
+    new = request.form.get('new_password', '')
+    confirm = request.form.get('confirm_password', '')
+    if not new or len(new) < 4:
+        flash('New password must be at least 4 characters')
+        return redirect(url_for('profile', user_id=user_id))
+    if new != confirm:
+        flash('Passwords do not match')
+        return redirect(url_for('profile', user_id=user_id))
+    db = get_db()
+    user = db.execute('SELECT id FROM users WHERE id = ?', (user_id,)).fetchone()
+    if not user:
+        flash('User not found')
+        return redirect(url_for('users_list'))
+    db.execute('UPDATE users SET password = ? WHERE id = ?', (hash_password(new), user_id))
+    db.commit()
+    flash('Password changed!')
+    return redirect(url_for('profile', user_id=user_id))
 
 @app.route('/profile/password', methods=['POST'])
 @login_required

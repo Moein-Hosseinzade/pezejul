@@ -169,7 +169,7 @@
 
                         <div class="form-group">
                             <label>Your Characters · click a spec to add</label>
-                            <div id="char-roster" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:0.6rem;">
+                            <div id="char-roster" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.6rem;">
                                 {% for c in user_characters %}
                                 {% set is_locked = c['char_name'] in locked_chars %}
                                 <div style="background:var(--bg-secondary); border:1px solid {% if is_locked %}rgba(255,71,87,0.4){% else %}var(--border){% endif %}; border-radius:8px; padding:0.7rem 0.9rem; {% if is_locked %}opacity:0.55;{% endif %} position:relative;">
@@ -239,6 +239,8 @@
                             <span style="font-size:0.68rem; font-weight:700; color:#4287f5; background:rgba(66,135,245,0.15); border:1px solid rgba(66,135,245,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
                             {% elif pr == 'raider' %}
                             <span style="font-size:0.68rem; font-weight:700; color:var(--accent); background:rgba(0,255,136,0.12); border:1px solid rgba(0,255,136,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
+                            {% elif pr == 'mainteam' %}
+                            <span style="font-size:0.68rem; font-weight:700; color:#a855f7; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
                             {% else %}
                             <span style="font-size:0.68rem; font-weight:700; color:#ffc107; background:rgba(255,193,7,0.12); border:1px solid rgba(255,193,7,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>
                             {% endif %}
@@ -252,6 +254,7 @@
                                     <option value="trial" {% if pr == 'trial' %}selected{% endif %}>🔵 Trial</option>
                                     <option value="trainee" {% if pr == 'trainee' %}selected{% endif %}>🟡 Trainee</option>
                                     <option value="raider" {% if pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
+                                    <option value="mainteam" {% if pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
                                 </select>
                                 <button type="submit" style="background:rgba(0,255,136,0.2); color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
                             </form>
@@ -312,11 +315,13 @@
                 <div class="players-list">
                     {% for s in signups %}
                     {% if s.get('role_type') == 'backup' %}
+                    {% set nat_role = spec_to_role.get(s['spec'].split(',')[0].strip(), 'dps') %}
                     <div class="player-item" style="border-left: 3px solid orange;">
                         <span class="player-name">{{ s['username'] }}</span>
                         {% if s.get('char_name') %}<span style="color:var(--accent); font-size:0.82rem; font-weight:600;">{{ s['char_name'] }}</span>{% endif %}
                         <span class="player-class">{{ s['char_class'] }}</span>
                         <span class="player-spec">{{ s['spec'] }}</span>
+                        <img src="/static/icons/{{ role_icons.get(nat_role, 'dps_icon.png') }}" title="{{ nat_role|upper }}" style="width:22px;height:22px;object-fit:contain;flex-shrink:0;margin-left:auto;" onerror="this.style.display='none'">
                     </div>
                     {% endif %}
                     {% endfor %}

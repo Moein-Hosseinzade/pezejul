@@ -1404,3 +1404,227 @@ werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'users'
 [2026-06-08 18:11:13] INFO in _internal: 127.0.0.1 - - [08/Jun/2026 18:11:13] "[36mGET /static/icons/demonhunter.png HTTP/1.1[0m" 304 -
 [2026-06-08 18:11:13] INFO in _internal: 127.0.0.1 - - [08/Jun/2026 18:11:13] "[36mGET /static/icons/warrior.png HTTP/1.1[0m" 304 -
 [2026-06-08 18:11:13] INFO in _internal: 127.0.0.1 - - [08/Jun/2026 18:11:13] "[36mGET /static/icons/warrior.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:32] INFO in app: Nakama starting — logging to A:\xampp.822\htdocs\kayotech\react\tara-merchants-management\Nakama\logs\nakama.log
+[2026-06-09 00:22:32] INFO in app: Nakama starting — logging to A:\xampp.822\htdocs\kayotech\react\tara-merchants-management\Nakama\logs\nakama.log
+[2026-06-09 00:22:34] INFO in _internal: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.70.149:5000
+[2026-06-09 00:22:34] INFO in _internal: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.70.149:5000
+[2026-06-09 00:22:34] INFO in _internal: [33mPress CTRL+C to quit[0m
+[2026-06-09 00:22:34] INFO in _internal: [33mPress CTRL+C to quit[0m
+[2026-06-09 00:22:38] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:38] "GET / HTTP/1.1" 200 -
+[2026-06-09 00:22:38] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:38] "GET / HTTP/1.1" 200 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/arcane_intellect.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/arcane_intellect.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/motw.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/motw.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/blessing_bronze.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/blessing_bronze.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/chaos_brand.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/fortitude.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/fortitude.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/skyfury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/skyfury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/mystic_touch.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/mystic_touch.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/chaos_brand.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/battle_shout.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/battle_shout.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/hunters_mark.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/hunters_mark.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/atrophic_poison.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/atrophic_poison.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/demonhunter.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/demonhunter.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/havoc.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/havoc.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/dps_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/dps_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/vengeance.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/vengeance.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/tank_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/tank_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/devourer.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/devourer.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/arms.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/arms.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/fury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/fury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/protection.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/protection.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/healer_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/healer_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/warrior.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/warrior.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/backup_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/backup_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/loot_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:48] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:48] "[36mGET /static/icons/loot_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/demonhunter.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/demonhunter.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/fury.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/protection.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/protection.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/arms.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/arms.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/warrior.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/fury.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/devourer.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/warrior.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/devourer.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/arcane_intellect.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/arcane_intellect.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/fortitude.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/fortitude.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/skyfury.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/skyfury.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/battle_shout.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/battle_shout.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/chaos_brand.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/chaos_brand.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/healer_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/healer_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/mystic_touch.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/mystic_touch.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/hunters_mark.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/hunters_mark.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/atrophic_poison.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/atrophic_poison.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/motw.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/motw.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/havoc.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/havoc.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/dps_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/dps_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/vengeance.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/vengeance.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/tank_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/tank_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/blessing_bronze.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/blessing_bronze.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/backup_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/backup_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/loot_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "GET /static/icons/loot_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+[2026-06-09 00:22:52] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:22:52] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+[2026-06-09 00:24:10] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:10] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:24:10] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:10] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/devourer.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/devourer.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/warrior.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/warrior.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/arms.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/arms.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/fury.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/fury.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/protection.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/protection.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/healer_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/healer_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/fortitude.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/fortitude.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/skyfury.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/skyfury.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/battle_shout.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/battle_shout.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/arcane_intellect.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/arcane_intellect.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/motw.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/motw.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/atrophic_poison.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/atrophic_poison.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/chaos_brand.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/hunters_mark.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/hunters_mark.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/mystic_touch.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/mystic_touch.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/chaos_brand.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/blessing_bronze.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/blessing_bronze.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/havoc.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/havoc.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/demonhunter.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/demonhunter.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/dps_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/dps_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/vengeance.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/vengeance.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/tank_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/tank_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/backup_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/backup_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/loot_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "GET /static/icons/loot_icon.png HTTP/1.1" 200 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+[2026-06-09 00:24:11] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:11] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+[2026-06-09 00:24:25] INFO in app: Nakama starting — logging to A:\xampp.822\htdocs\kayotech\react\tara-merchants-management\Nakama\logs\nakama.log
+[2026-06-09 00:24:25] INFO in app: Nakama starting — logging to A:\xampp.822\htdocs\kayotech\react\tara-merchants-management\Nakama\logs\nakama.log
+[2026-06-09 00:24:26] INFO in _internal: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.70.149:5000
+[2026-06-09 00:24:26] INFO in _internal: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.70.149:5000
+[2026-06-09 00:24:26] INFO in _internal: [33mPress CTRL+C to quit[0m
+[2026-06-09 00:24:26] INFO in _internal: [33mPress CTRL+C to quit[0m
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "GET /run/104 HTTP/1.1" 200 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/fortitude.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/fortitude.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/chaos_brand.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/chaos_brand.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/battle_shout.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/battle_shout.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/mystic_touch.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/mystic_touch.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/hunters_mark.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/hunters_mark.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/atrophic_poison.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/atrophic_poison.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/demonhunter.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/demonhunter.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/havoc.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/havoc.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/blessing_bronze.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/motw.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/motw.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/blessing_bronze.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/dps_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/dps_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/vengeance.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/vengeance.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/skyfury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/skyfury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/arcane_intellect.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/tank_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/devourer.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/arcane_intellect.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/arms.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/tank_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/devourer.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/warrior.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/fury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/arms.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/warrior.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/fury.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/protection.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/protection.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/healer_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/healer_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/backup_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/backup_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/loot_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:26] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:26] "[36mGET /static/icons/loot_icon.png HTTP/1.1[0m" 304 -
+[2026-06-09 00:24:27] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:27] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+[2026-06-09 00:24:27] INFO in _internal: 127.0.0.1 - - [09/Jun/2026 00:24:27] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -

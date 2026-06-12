@@ -43,15 +43,15 @@
                     <div class="meta">
                         {% if profile_user['role'] == 'admin' %}<span style="color:var(--accent); font-weight:600;">★ ADMIN</span> · {% endif %}
                         {% set player_role = profile_user.get('player_role', 'trainee') %}
-                        <span style="{% if player_role == 'trial' %}color:#4287f5; font-weight:600;{% elif player_role == 'raider' %}color:var(--accent); font-weight:600;{% else %}color:#ffc107; font-weight:600;{% endif %}">
-                            {% if player_role == 'trial' %}🔵 Trial{% elif player_role == 'raider' %}🟢 Raider{% else %}🟡 Trainee{% endif %}
+                        <span style="{% if player_role == 'trial' %}color:#4287f5; font-weight:600;{% elif player_role == 'raider' %}color:var(--accent); font-weight:600;{% elif player_role == 'mainteam' %}color:#a855f7; font-weight:600;{% else %}color:#ffc107; font-weight:600;{% endif %}">
+                            {% if player_role == 'trial' %}🔵 Trial{% elif player_role == 'raider' %}🟢 Raider{% elif player_role == 'mainteam' %}⭐ Main Team{% else %}🟡 Trainee{% endif %}
                         </span> ·
                         Joined {{ profile_user['created_at'][:10] }}
                     </div>
                 </div>
             </div>
             {% if not is_own %}
-            <p style="color:var(--text-muted); font-size:0.85rem;">Viewing as admin — you cannot change this user's password or characters.</p>
+            <p style="color:var(--text-muted); font-size:0.85rem;">Viewing as admin — you cannot edit this user's characters directly.</p>
             {% if session.role == 'admin' %}
             <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.8rem; align-items:center;">
                 <form method="post" action="{{ url_for('grant_admin', user_id=profile_user['id']) }}"
@@ -69,6 +69,7 @@
                         <option value="trial" {% if cur_pr == 'trial' %}selected{% endif %}>🔵 Trial</option>
                         <option value="trainee" {% if cur_pr == 'trainee' %}selected{% endif %}>🟡 Trainee</option>
                         <option value="raider" {% if cur_pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
+                        <option value="mainteam" {% if cur_pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
                     </select>
                     <button type="submit" class="btn btn-primary" style="padding:0.45rem 0.8rem; font-size:0.8rem; margin-top:0; white-space:nowrap;">Set Role</button>
                 </form>
@@ -84,6 +85,7 @@
                         <option value="trial" {% if cur_pr == 'trial' %}selected{% endif %}>🔵 Trial</option>
                         <option value="trainee" {% if cur_pr == 'trainee' %}selected{% endif %}>🟡 Trainee</option>
                         <option value="raider" {% if cur_pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
+                        <option value="mainteam" {% if cur_pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
                     </select>
                     <button type="submit" class="btn btn-primary" style="padding:0.45rem 0.8rem; font-size:0.8rem; margin-top:0;">Set Role</button>
                 </form>
@@ -216,6 +218,22 @@
                     <input type="password" name="confirm_password" required minlength="4">
                 </div>
                 <button type="submit" class="btn btn-primary btn-compact">Update Password</button>
+            </form>
+        </div>
+        {% elif not is_own and session.role == 'admin' %}
+        <div class="profile-card">
+            <h3 style="margin-bottom: 1rem;">🔑 Set User Password</h3>
+            <p style="color:var(--text-muted); font-size:0.82rem; margin-bottom:1rem;">Admin override — no current password required.</p>
+            <form method="post" action="{{ url_for('admin_change_password', user_id=profile_user['id']) }}">
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" name="new_password" required minlength="4">
+                </div>
+                <div class="form-group">
+                    <label>Confirm New Password</label>
+                    <input type="password" name="confirm_password" required minlength="4">
+                </div>
+                <button type="submit" class="btn btn-primary btn-compact" onclick="return confirm('Change password for {{ profile_user.username }}?')">Set Password</button>
             </form>
         </div>
         {% endif %}

@@ -31,8 +31,8 @@
             </div>
             <div class="user-stats">
                 {% set player_role = u.get('player_role', 'trainee') %}
-                <span style="{% if player_role == 'trial' %}color:#4287f5; font-weight:600;{% elif player_role == 'raider' %}color:var(--accent); font-weight:600;{% else %}color:#ffc107; font-weight:600;{% endif %}">
-                    {% if player_role == 'trial' %}🔵 Trial{% elif player_role == 'raider' %}🟢 Raider{% else %}🟡 Trainee{% endif %}
+                <span style="{% if player_role == 'trial' %}color:#4287f5; font-weight:600;{% elif player_role == 'raider' %}color:var(--accent); font-weight:600;{% elif player_role == 'mainteam' %}color:#a855f7; font-weight:600;{% else %}color:#ffc107; font-weight:600;{% endif %}">
+                    {% if player_role == 'trial' %}🔵 Trial{% elif player_role == 'raider' %}🟢 Raider{% elif player_role == 'mainteam' %}⭐ Main Team{% else %}🟡 Trainee{% endif %}
                 </span>
                 <span>⚔️ {{ u['char_count'] }} chars</span>
                 <span>📋 {{ u['signup_count'] }} signups</span>
