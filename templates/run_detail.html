@@ -9,6 +9,9 @@
     .run-layout { flex-direction: column; }
     .run-sidebar { width: 100%; }
 }
+@media (max-width: 1100px) {
+    .boosters-grid { grid-template-columns: 1fr !important; }
+}
 .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
 #class-buttons, #spec-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .btn-role { padding: 10px 18px; background: var(--bg-secondary); color: var(--text); border: 2px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
@@ -225,7 +228,7 @@
             <div class="players-section">
                 <h3>Boosters ({{ dps_count }} DPS / {{ healer_count }} Healers / {{ tank_count }} Tanks)</h3>
                 {% if grouped_signups %}
-                <div class="players-list" style="display:flex; flex-direction:column; gap:0.4rem;">
+                <div class="players-list boosters-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.4rem;">
                     {% for group in grouped_signups %}
                     <div style="border-radius:8px; overflow:hidden; border:1px solid var(--border);">
                         <div style="display:flex; align-items:center; padding:0.4rem 0.7rem; background:var(--bg-secondary); gap:0.5rem; flex-wrap:wrap;">
@@ -267,8 +270,10 @@
                             <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
                             {% if s.get('item_level') %}<span style="font-size:0.75rem; color:var(--accent); margin-left:0.3rem;">{{ s['item_level'] }} ilvl</span>{% endif %}
                             <div style="display:flex; gap:4px; align-items:center; margin-left:auto; flex-shrink:0;">
-                                {% set role_icon_file = role_icons.get(s.get('role_type'), 'dps_icon.png') %}
-                                <img src="/static/icons/{{ role_icon_file }}" title="{{ s.get('role_type', 'dps')|upper }}" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
+                                {% set s_role_type = s.get('role_type', 'dps') %}
+                                {% set disp_role = spec_to_role.get(s['spec'].split(',')[0].strip(), 'dps') if s_role_type == 'backup' else s_role_type %}
+                                {% set role_icon_file = role_icons.get(disp_role, 'dps_icon.png') %}
+                                <img src="/static/icons/{{ role_icon_file }}" title="{{ disp_role|upper }}{% if s_role_type == 'backup' %} (BACKUP){% endif %}" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
                                 {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
                                 {% if session.role == 'admin' %}
                                 <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
@@ -339,9 +344,11 @@
             {% for s in signups %}
                 {% if s.get('final_roster') %}
                     {% set roster_count = roster_count + 1 %}
-                    {% if s.get('role_type') == 'tank' %}{% set _ = roster_tanks.append(s) %}
-                    {% elif s.get('role_type') == 'healer' %}{% set _ = roster_healers.append(s) %}
-                    {% elif s.get('role_type') == 'loot' %}{% set _ = roster_loot.append(s) %}
+                    {% set s_rt = s.get('role_type') %}
+                    {% set s_eff = spec_to_role.get(s['spec'].split(',')[0].strip(), 'dps') if s_rt == 'backup' else s_rt %}
+                    {% if s_eff == 'tank' %}{% set _ = roster_tanks.append(s) %}
+                    {% elif s_eff == 'healer' %}{% set _ = roster_healers.append(s) %}
+                    {% elif s_eff == 'loot' %}{% set _ = roster_loot.append(s) %}
                     {% else %}{% set _ = roster_dps.append(s) %}{% endif %}
                 {% endif %}
             {% endfor %}

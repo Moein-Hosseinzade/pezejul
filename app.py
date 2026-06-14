@@ -561,9 +561,45 @@ def create_run():
 @admin_required
 def archive_run(run_id):
     db = get_db()
+    run = db.execute('SELECT date, difficulty FROM boost_runs WHERE id = ?', (run_id,)).fetchone()
+
+    removed = 0
+    if run:
+        difficulty = run['difficulty'] or 'Heroic'
+        run_week = week_key(run['date'])
+
+        # Characters on the final roster of this run
+        rostered = db.execute(
+            '''SELECT user_id, char_name FROM signups
+               WHERE boost_run_id = ? AND final_roster = 1
+                 AND char_name IS NOT NULL AND char_name != ""''',
+            (run_id,)
+        ).fetchall()
+
+        if rostered and run_week:
+            # Other non-archived runs of the same difficulty in the same WoW week
+            other_runs = db.execute(
+                'SELECT id, date FROM boost_runs WHERE id != ? AND archived = 0 AND COALESCE(difficulty, "Heroic") = ?',
+                (run_id, difficulty)
+            ).fetchall()
+            same_week_ids = [r['id'] for r in other_runs if week_key(r['date']) == run_week]
+
+            for row in rostered:
+                uid, char_name = row['user_id'], row['char_name']
+                for other_id in same_week_ids:
+                    result = db.execute(
+                        'DELETE FROM signups WHERE boost_run_id = ? AND user_id = ? AND char_name = ?',
+                        (other_id, uid, char_name)
+                    )
+                    removed += result.rowcount
+
     db.execute('UPDATE boost_runs SET archived = 1 WHERE id = ?', (run_id,))
     db.commit()
-    flash('Raid archived')
+
+    if removed:
+        flash(f'Raid archived — {removed} signup(s) removed from other same-week runs (rostered characters locked)')
+    else:
+        flash('Raid archived')
     return redirect(url_for('home'))
 
 @app.route('/unarchive/<int:run_id>', methods=['POST'])
