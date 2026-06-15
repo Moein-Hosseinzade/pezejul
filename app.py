@@ -836,11 +836,37 @@ def run_detail(run_id):
 @admin_required
 def toggle_final_roster(run_id, signup_id):
     db = get_db()
-    signup = db.execute('SELECT final_roster FROM signups WHERE id = ?', (signup_id,)).fetchone()
-    if signup:
-        new_status = 0 if signup['final_roster'] else 1
-        db.execute('UPDATE signups SET final_roster = ? WHERE id = ?', (new_status, signup_id))
-        db.commit()
+    signup = db.execute(
+        'SELECT final_roster, user_id, char_name FROM signups WHERE id = ?', (signup_id,)
+    ).fetchone()
+    if not signup:
+        return redirect(url_for('run_detail', run_id=run_id))
+
+    new_status = 0 if signup['final_roster'] else 1
+
+    if new_status == 1 and signup['char_name']:
+        run = db.execute('SELECT date, difficulty FROM boost_runs WHERE id = ?', (run_id,)).fetchone()
+        if run:
+            difficulty = run['difficulty'] or 'Heroic'
+            run_week = week_key(run['date'])
+            conflicts = db.execute('''
+                SELECT br.title, br.date
+                FROM signups s JOIN boost_runs br ON s.boost_run_id = br.id
+                WHERE s.user_id = ? AND s.char_name = ? AND s.final_roster = 1
+                  AND s.boost_run_id != ? AND br.archived = 0
+                  AND COALESCE(br.difficulty, 'Heroic') = ?
+            ''', (signup['user_id'], signup['char_name'], run_id, difficulty)).fetchall()
+            same_week = [r for r in conflicts if week_key(r['date']) == run_week]
+            if same_week:
+                flash(
+                    f"⛔ {signup['char_name']} is already on the roster in "
+                    f"\"{same_week[0]['title']}\" ({difficulty}) this week — "
+                    f"archive that run first before rostering here."
+                )
+                return redirect(url_for('run_detail', run_id=run_id))
+
+    db.execute('UPDATE signups SET final_roster = ? WHERE id = ?', (new_status, signup_id))
+    db.commit()
     return redirect(url_for('run_detail', run_id=run_id))
 
 @app.route('/remove/<int:run_id>/<int:signup_id>', methods=['POST'])

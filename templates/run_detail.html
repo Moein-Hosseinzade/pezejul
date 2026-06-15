@@ -317,16 +317,30 @@
             <div class="players-section">
                 <h3>Backup</h3>
                 {% if signups %}
-                <div class="players-list">
+                <div style="display:flex; flex-direction:column; gap:0.3rem;">
                     {% for s in signups %}
                     {% if s.get('role_type') == 'backup' %}
                     {% set nat_role = spec_to_role.get(s['spec'].split(',')[0].strip(), 'dps') %}
-                    <div class="player-item" style="border-left: 3px solid orange;">
-                        <span class="player-name">{{ s['username'] }}</span>
-                        {% if s.get('char_name') %}<span style="color:var(--accent); font-size:0.82rem; font-weight:600;">{{ s['char_name'] }}</span>{% endif %}
-                        <span class="player-class">{{ s['char_class'] }}</span>
-                        <span class="player-spec">{{ s['spec'] }}</span>
-                        <img src="/static/icons/{{ role_icons.get(nat_role, 'dps_icon.png') }}" title="{{ nat_role|upper }}" style="width:22px;height:22px;object-fit:contain;flex-shrink:0;margin-left:auto;" onerror="this.style.display='none'">
+                    <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid orange; {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
+                        <span style="font-weight:600; font-size:0.85rem; min-width:110px;">{{ s['username'] }}</span>
+                        {% if s.get('char_name') %}<span style="color:var(--accent); font-size:0.8rem; font-weight:500; min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
+                        <span style="font-size:0.85rem; color:var(--text); min-width:95px;">{{ s['char_class'] }}</span>
+                        <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
+                        <div style="display:flex; gap:4px; align-items:center; margin-left:auto; flex-shrink:0;">
+                            <img src="/static/icons/{{ role_icons.get(nat_role, 'dps_icon.png') }}" title="{{ nat_role|upper }} BACKUP" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
+                            <span style="font-size:0.62rem; font-weight:700; color:orange; border:1px solid orange; border-radius:3px; padding:0.1rem 0.35rem; white-space:nowrap;">BKP</span>
+                            {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
+                            {% if session.role == 'admin' %}
+                            <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
+                                <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(0,255,136,0.2){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--accent){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--accent){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
+                            </form>
+                            {% if not s.get('final_roster') %}
+                            <form method="post" action="{{ url_for('remove_signup', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;" onsubmit="return confirm('Remove this backup signup?')">
+                                <button type="submit" style="background:transparent; color:var(--danger); border:1px solid var(--danger); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">✕</button>
+                            </form>
+                            {% endif %}
+                            {% endif %}
+                        </div>
                     </div>
                     {% endif %}
                     {% endfor %}
