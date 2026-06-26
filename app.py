@@ -1,5 +1,4 @@
 """Pezejul Raiding Club - WoW Raid Manager"""
-import sqlite3
 import hashlib
 import logging
 import traceback
@@ -9,6 +8,11 @@ from functools import wraps
 from collections import defaultdict
 import os
 from datetime import datetime, timedelta
+import pymysql
+import pymysql.cursors
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = 'pezejul-raiding-club-secret-key-dev'
@@ -54,7 +58,17 @@ def _log_unhandled(e):
     return ('<h1>500 — Internal Server Error</h1>'
             '<p>Something went wrong. Check logs/pezejul-raiding-club.log for details.</p>'), 500
 
-DB_PATH = os.path.join(os.path.dirname(__file__), 'wowraids.db')
+DB_CONFIG = {
+    'host':     os.environ.get('DB_HOST', '127.0.0.1'),
+    'port':     int(os.environ.get('DB_PORT', 3306)),
+    'user':     os.environ.get('DB_USERNAME', 'root'),
+    'password': os.environ.get('DB_PASSWORD', ''),
+    'db':       os.environ.get('DB_DATABASE', 'pezejul'),
+    'charset':  'utf8mb4',
+    'cursorclass': pymysql.cursors.DictCursor,
+    'autocommit': False,
+}
+
 AVATAR_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'avatars')
 os.makedirs(AVATAR_FOLDER, exist_ok=True)
 ALLOWED_AVATAR_EXT = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
@@ -144,181 +158,101 @@ SPEC_ICONS = {
     'Augmentation': 'augmentation.png', 'Devastation': 'devastation.png', 'Preservation': 'preservation.png'
 }
 
+class _DB:
+    """Thin wrapper around a pymysql connection that mimics the sqlite3 dict-row API."""
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, sql, params=()):
+        # SQLite used ? placeholders; MySQL uses %s
+        sql = sql.replace('?', '%s')
+        cur = self._conn.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
 def get_db():
     db = getattr(g, '_database', None)
     if db is None:
-        db = g._database = sqlite3.connect(DB_PATH)
-        db.row_factory = sqlite3.Row
+        db = g._database = _DB(pymysql.connect(**DB_CONFIG))
     return db
 
 def init_db():
-    if os.path.exists(DB_PATH):
-        conn = sqlite3.connect(DB_PATH)
-        try:
-            conn.execute('ALTER TABLE signups ADD COLUMN role_type TEXT DEFAULT "dps"')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE signups ADD COLUMN status TEXT DEFAULT "signed"')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE signups ADD COLUMN final_roster INTEGER DEFAULT 0')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE boost_runs ADD COLUMN tank_limit INTEGER DEFAULT 2')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE boost_runs ADD COLUMN healer_limit INTEGER DEFAULT 2')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE signups ADD COLUMN item_level INTEGER DEFAULT 0')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE boost_runs ADD COLUMN difficulty TEXT DEFAULT "Heroic"')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE boost_runs ADD COLUMN dps_limit INTEGER DEFAULT 0')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE signups ADD COLUMN char_name TEXT')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE boost_runs ADD COLUMN attendance TEXT')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE users ADD COLUMN discord_tag TEXT')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE users ADD COLUMN oblivion_tag TEXT')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE users ADD COLUMN dawn_tag TEXT')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE users ADD COLUMN avatar TEXT')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE users ADD COLUMN sheba_number TEXT')
-        except:
-            pass
-        try:
-            conn.execute('ALTER TABLE users ADD COLUMN player_role TEXT DEFAULT "trainee"')
-        except:
-            pass
-        conn.execute('''CREATE TABLE IF NOT EXISTS characters (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            char_name TEXT NOT NULL,
-            char_class TEXT NOT NULL,
-            spec TEXT NOT NULL,
-            role_type TEXT DEFAULT 'dps',
-            item_level INTEGER DEFAULT 0,
-            realm TEXT,
-            notes TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )''')
-        conn.execute('''CREATE TABLE IF NOT EXISTS payment_characters (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            char_name TEXT NOT NULL,
-            realm TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )''')
-        schema = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='signups'").fetchone()
-        if schema and 'UNIQUE(user_id, boost_run_id)' in schema[0]:
-            conn.execute('''CREATE TABLE signups_new (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                boost_run_id INTEGER NOT NULL,
-                char_class TEXT NOT NULL,
-                spec TEXT NOT NULL,
-                note TEXT,
-                role_type TEXT DEFAULT 'dps',
-                status TEXT DEFAULT 'signed',
-                final_roster INTEGER DEFAULT 0,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )''')
-            conn.execute('''INSERT INTO signups_new
-                (id, user_id, boost_run_id, char_class, spec, note, role_type, status, final_roster, created_at)
-                SELECT id, user_id, boost_run_id, char_class, spec, note, role_type, status, final_roster, created_at
-                FROM signups''')
-            conn.execute('DROP TABLE signups')
-            conn.execute('ALTER TABLE signups_new RENAME TO signups')
-        conn.commit()
-        conn.close()
-        return
-
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute('''CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL,
-        role TEXT DEFAULT 'user',
+    conn = pymysql.connect(**{**DB_CONFIG, 'autocommit': True})
+    cur = conn.cursor()
+    cur.execute('''CREATE TABLE IF NOT EXISTS users (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        username VARCHAR(80) UNIQUE NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        role VARCHAR(20) DEFAULT 'user',
+        discord_tag VARCHAR(100) DEFAULT NULL,
+        oblivion_tag VARCHAR(100) DEFAULT NULL,
+        dawn_tag VARCHAR(100) DEFAULT NULL,
+        avatar VARCHAR(255) DEFAULT NULL,
+        sheba_number VARCHAR(50) DEFAULT NULL,
+        player_role VARCHAR(20) DEFAULT 'trainee',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )''')
-    conn.execute('''CREATE TABLE IF NOT EXISTS boost_runs (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
+    cur.execute('''CREATE TABLE IF NOT EXISTS boost_runs (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        title VARCHAR(255) NOT NULL,
         description TEXT,
-        date TEXT NOT NULL,
-        archived INTEGER DEFAULT 0,
-        tank_limit INTEGER DEFAULT 2,
-        healer_limit INTEGER DEFAULT 2,
-        dps_limit INTEGER DEFAULT 0,
-        difficulty TEXT DEFAULT 'Heroic',
+        date VARCHAR(20) NOT NULL,
+        archived TINYINT(1) DEFAULT 0,
+        tank_limit INT DEFAULT 2,
+        healer_limit INT DEFAULT 2,
+        dps_limit INT DEFAULT 0,
+        difficulty VARCHAR(20) DEFAULT 'Heroic',
         attendance TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )''')
-    conn.execute('''CREATE TABLE IF NOT EXISTS signups (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        boost_run_id INTEGER NOT NULL,
-        char_name TEXT,
-        char_class TEXT NOT NULL,
-        spec TEXT NOT NULL,
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
+    cur.execute('''CREATE TABLE IF NOT EXISTS signups (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        user_id INT NOT NULL,
+        boost_run_id INT NOT NULL,
+        char_name VARCHAR(100) DEFAULT NULL,
+        char_class VARCHAR(50) NOT NULL,
+        spec VARCHAR(50) NOT NULL,
         note TEXT,
-        role_type TEXT DEFAULT 'dps',
-        status TEXT DEFAULT 'signed',
-        final_roster INTEGER DEFAULT 0,
-        item_level INTEGER DEFAULT 0,
+        role_type VARCHAR(20) DEFAULT 'dps',
+        status VARCHAR(20) DEFAULT 'signed',
+        final_roster TINYINT(1) DEFAULT 0,
+        item_level INT DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )''')
-    conn.execute('''CREATE TABLE IF NOT EXISTS characters (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        char_name TEXT NOT NULL,
-        char_class TEXT NOT NULL,
-        spec TEXT NOT NULL,
-        role_type TEXT DEFAULT 'dps',
-        item_level INTEGER DEFAULT 0,
-        realm TEXT,
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
+    cur.execute('''CREATE TABLE IF NOT EXISTS characters (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        user_id INT NOT NULL,
+        char_name VARCHAR(100) NOT NULL,
+        char_class VARCHAR(50) NOT NULL,
+        spec VARCHAR(100) NOT NULL,
+        role_type VARCHAR(20) DEFAULT 'dps',
+        item_level INT DEFAULT 0,
+        realm VARCHAR(100) DEFAULT NULL,
         notes TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )''')
-    conn.execute('''CREATE TABLE IF NOT EXISTS payment_characters (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        char_name TEXT NOT NULL,
-        realm TEXT NOT NULL,
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
+    cur.execute('''CREATE TABLE IF NOT EXISTS payment_characters (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        user_id INT NOT NULL,
+        char_name VARCHAR(100) NOT NULL,
+        realm VARCHAR(100) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )''')
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
     # Seed default admin user for fresh installs: login admin / admin
-    conn.execute('INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
-                 ('admin', hash_password('admin'), 'admin'))
-    conn.commit()
+    cur.execute('SELECT id FROM users WHERE username = %s', ('admin',))
+    if not cur.fetchone():
+        cur.execute('INSERT INTO users (username, password, role) VALUES (%s, %s, %s)',
+                    ('admin', hash_password('admin'), 'admin'))
+    cur.close()
     conn.close()
 
 def login_required(f):
@@ -437,6 +371,8 @@ def inject_roster_notifications():
 def close_connection(exception):
     db = getattr(g, '_database', None)
     if db is not None:
+        if exception:
+            db.rollback()
         db.close()
 
 @app.route('/')
@@ -494,15 +430,15 @@ def register():
         db = get_db()
         try:
             role = 'admin' if username.lower() == 'admin' else 'user'
-            db.execute('INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
+            cur = db.execute('INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
                       (username, hash_password(password), role))
             db.commit()
             session.permanent = True
-            session['user_id'] = db.execute('SELECT last_insert_rowid()').fetchone()[0]
+            session['user_id'] = cur.lastrowid
             session['user'] = username
             session['role'] = role
             return redirect(url_for('home'))
-        except sqlite3.IntegrityError:
+        except pymysql.IntegrityError:
             flash('Username already exists')
 
     return render_template('register.html')
@@ -570,16 +506,16 @@ def archive_run(run_id):
 
         # Characters on the final roster of this run
         rostered = db.execute(
-            '''SELECT user_id, char_name FROM signups
-               WHERE boost_run_id = ? AND final_roster = 1
-                 AND char_name IS NOT NULL AND char_name != ""''',
+            "SELECT user_id, char_name FROM signups"
+            " WHERE boost_run_id = ? AND final_roster = 1"
+            " AND char_name IS NOT NULL AND char_name != ''",
             (run_id,)
         ).fetchall()
 
         if rostered and run_week:
             # Other non-archived runs of the same difficulty in the same WoW week
             other_runs = db.execute(
-                'SELECT id, date FROM boost_runs WHERE id != ? AND archived = 0 AND COALESCE(difficulty, "Heroic") = ?',
+                "SELECT id, date FROM boost_runs WHERE id != ? AND archived = 0 AND COALESCE(difficulty, 'Heroic') = ?",
                 (run_id, difficulty)
             ).fetchall()
             same_week_ids = [r['id'] for r in other_runs if week_key(r['date']) == run_week]
@@ -995,7 +931,7 @@ def users_list():
             (SELECT COUNT(*) FROM characters WHERE user_id = u.id) AS char_count,
             (SELECT COUNT(*) FROM signups WHERE user_id = u.id) AS signup_count
         FROM users u
-        ORDER BY u.username COLLATE NOCASE ASC
+        ORDER BY u.username ASC
     ''').fetchall()
     return render_template('users.html', users=[dict(r) for r in rows])
 

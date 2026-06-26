@@ -1,5 +1,8 @@
 pezejul-raiding-club.zip
 
+# Environment / secrets
+.env
+
 # Claude Code
 .claude/
 
