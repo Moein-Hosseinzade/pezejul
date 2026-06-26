@@ -1,4 +1,4 @@
-"""NAKAMA - WoW Raid Manager"""
+"""Pezejul Raiding Club - WoW Raid Manager"""
 import sqlite3
 import hashlib
 import logging
@@ -11,13 +11,13 @@ import os
 from datetime import datetime, timedelta
 
 app = Flask(__name__)
-app.secret_key = 'nakama-secret-key-dev'
+app.secret_key = 'pezejul-raiding-club-secret-key-dev'
 app.permanent_session_lifetime = timedelta(days=2)
 
-# --- Logging: errors only to logs/nakama.log, suppress HTTP request noise ---
+# --- Logging: errors only to logs/pezejul-raiding-club.log, suppress HTTP request noise ---
 LOG_DIR = os.path.join(os.path.dirname(__file__), 'logs')
 os.makedirs(LOG_DIR, exist_ok=True)
-LOG_PATH = os.path.join(LOG_DIR, 'nakama.log')
+LOG_PATH = os.path.join(LOG_DIR, 'pezejul-raiding-club.log')
 
 _log_fmt = logging.Formatter(
     '[%(asctime)s] %(levelname)s in %(module)s: %(message)s',
@@ -52,7 +52,7 @@ def _log_unhandled(e):
     if app.debug:
         raise e
     return ('<h1>500 — Internal Server Error</h1>'
-            '<p>Something went wrong. Check logs/nakama.log for details.</p>'), 500
+            '<p>Something went wrong. Check logs/pezejul-raiding-club.log for details.</p>'), 500
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'wowraids.db')
 AVATAR_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'avatars')

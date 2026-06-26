@@ -24,7 +24,7 @@ ICONS = {
     'augmentation.png': 'classicon_evoker_augmentation.jpg',
 }
 
-HEADERS = {'User-Agent': 'Mozilla/5.0 (Nakama-icon-fetcher)'}
+HEADERS = {'User-Agent': 'Mozilla/5.0 (Pezejul-Raiding-Club-icon-fetcher)'}
 
 ok, fail = 0, 0
 for local_name, remote_name in ICONS.items():

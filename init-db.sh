@@ -1,5 +1,5 @@
 #!/bin/bash
-# Initialize SQLite database for NAKAMA
+# Initialize SQLite database for Pezejul Raiding Club
 # Run: python init-db.py
 
 python3 << 'EOF'

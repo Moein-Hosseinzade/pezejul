@@ -298,53 +298,133 @@
 
             <div class="players-section">
                 <h3>Loot Bodies (LB)</h3>
-                {% if signups %}
-                <div class="players-list">
-                    {% for s in signups %}
-                    {% if s.get('role_type') == 'loot' %}
-                    <div class="player-item" style="border-left: 3px solid purple;">
-                        <span class="player-name">{{ s['username'] }}</span>
-                        {% if s.get('char_name') %}<span style="color:var(--accent); font-size:0.82rem; font-weight:600;">{{ s['char_name'] }}</span>{% endif %}
-                        <span class="player-class">{{ s['char_class'] }}</span>
-                        <span class="player-spec">{{ s['spec'] }}</span>
+                {% set has_lb = namespace(found=false) %}
+                {% for group in grouped_signups %}{% if group['signups']|selectattr('role_type','equalto','loot')|list %}{% set has_lb.found = true %}{% endif %}{% endfor %}
+                {% if has_lb.found %}
+                <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.4rem;">
+                    {% for group in grouped_signups %}
+                    {% set lb_sigs = group['signups'] | selectattr('role_type', 'equalto', 'loot') | list %}
+                    {% if lb_sigs %}
+                    {% set pr = group.get('player_role') or 'trainee' %}
+                    <div style="border-radius:8px; overflow:hidden; border:1px solid rgba(192,128,255,0.3);">
+                        <div style="display:flex; align-items:center; padding:0.4rem 0.7rem; background:var(--bg-secondary); gap:0.5rem; flex-wrap:wrap;">
+                            {% if session.role == 'admin' %}
+                            <a href="{{ url_for('profile', user_id=group['user_id']) }}" class="player-name" style="font-weight:600; color:var(--text); text-decoration:none; border-bottom:1px dashed var(--text-muted);">{{ group['username'] }}</a>
+                            {% else %}
+                            <span class="player-name" style="font-weight:600;">{{ group['username'] }}</span>
+                            {% endif %}
+                            {% if pr == 'trial' %}<span style="font-size:0.68rem; font-weight:700; color:#4287f5; background:rgba(66,135,245,0.15); border:1px solid rgba(66,135,245,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
+                            {% elif pr == 'raider' %}<span style="font-size:0.68rem; font-weight:700; color:var(--accent); background:rgba(0,255,136,0.12); border:1px solid rgba(0,255,136,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
+                            {% elif pr == 'mainteam' %}<span style="font-size:0.68rem; font-weight:700; color:#a855f7; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
+                            {% else %}<span style="font-size:0.68rem; font-weight:700; color:#ffc107; background:rgba(255,193,7,0.12); border:1px solid rgba(255,193,7,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>{% endif %}
+                            {% if session.role == 'admin' %}
+                            <form method="post" action="{{ url_for('assign_player_role', user_id=group['user_id']) }}" style="display:inline-flex; align-items:center; gap:0.3rem; margin-left:auto;">
+                                <input type="hidden" name="run_id" value="{{ run['id'] }}">
+                                <select name="player_role" style="padding:0.2rem 0.4rem; background:var(--bg-tertiary); border:1px solid var(--border); border-radius:4px; color:var(--text); font-size:0.72rem;">
+                                    <option value="trial" {% if pr == 'trial' %}selected{% endif %}>🔵 Trial</option>
+                                    <option value="trainee" {% if pr == 'trainee' %}selected{% endif %}>🟡 Trainee</option>
+                                    <option value="raider" {% if pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
+                                    <option value="mainteam" {% if pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
+                                </select>
+                                <button type="submit" style="background:rgba(0,255,136,0.2); color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% for s in lb_sigs %}
+                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); border-left:3px solid #c080ff; {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
+                            {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:#c080ff; min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
+                            <span style="min-width:95px; font-size:0.85rem; color:var(--text);">{{ s['char_class'] }}</span>
+                            <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
+                            {% if s.get('item_level') %}<span style="font-size:0.75rem; color:var(--accent); margin-left:0.3rem;">{{ s['item_level'] }} ilvl</span>{% endif %}
+                            <div style="display:flex; gap:4px; align-items:center; margin-left:auto; flex-shrink:0;">
+                                <img src="/static/icons/{{ role_icons.get('loot', 'dps_icon.png') }}" title="LOOT BODY" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
+                                {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
+                                {% if session.role == 'admin' %}
+                                <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
+                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(0,255,136,0.2){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--accent){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--accent){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
+                                </form>
+                                {% if not s.get('final_roster') %}
+                                <form method="post" action="{{ url_for('remove_signup', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;" onsubmit="return confirm('Remove this signup?')">
+                                    <button type="submit" style="background:transparent; color:var(--danger); border:1px solid var(--danger); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">✕</button>
+                                </form>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
                     </div>
                     {% endif %}
                     {% endfor %}
                 </div>
+                {% else %}
+                <p style="color: var(--text-muted);">No loot bodies signed up.</p>
                 {% endif %}
             </div>
 
             <div class="players-section">
                 <h3>Backup</h3>
-                {% if signups %}
-                <div style="display:flex; flex-direction:column; gap:0.3rem;">
-                    {% for s in signups %}
-                    {% if s.get('role_type') == 'backup' %}
-                    {% set nat_role = spec_to_role.get(s['spec'].split(',')[0].strip(), 'dps') %}
-                    <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid orange; {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
-                        <span style="font-weight:600; font-size:0.85rem; min-width:110px;">{{ s['username'] }}</span>
-                        {% if s.get('char_name') %}<span style="color:var(--accent); font-size:0.8rem; font-weight:500; min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
-                        <span style="font-size:0.85rem; color:var(--text); min-width:95px;">{{ s['char_class'] }}</span>
-                        <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
-                        <div style="display:flex; gap:4px; align-items:center; margin-left:auto; flex-shrink:0;">
-                            <img src="/static/icons/{{ role_icons.get(nat_role, 'dps_icon.png') }}" title="{{ nat_role|upper }} BACKUP" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
-                            <span style="font-size:0.62rem; font-weight:700; color:orange; border:1px solid orange; border-radius:3px; padding:0.1rem 0.35rem; white-space:nowrap;">BKP</span>
-                            {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
+                {% set has_bkp = namespace(found=false) %}
+                {% for group in grouped_signups %}{% if group['signups']|selectattr('role_type','equalto','backup')|list %}{% set has_bkp.found = true %}{% endif %}{% endfor %}
+                {% if has_bkp.found %}
+                <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.4rem;">
+                    {% for group in grouped_signups %}
+                    {% set bkp_sigs = group['signups'] | selectattr('role_type', 'equalto', 'backup') | list %}
+                    {% if bkp_sigs %}
+                    {% set pr = group.get('player_role') or 'trainee' %}
+                    <div style="border-radius:8px; overflow:hidden; border:1px solid rgba(255,165,0,0.3);">
+                        <div style="display:flex; align-items:center; padding:0.4rem 0.7rem; background:var(--bg-secondary); gap:0.5rem; flex-wrap:wrap;">
                             {% if session.role == 'admin' %}
-                            <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
-                                <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(0,255,136,0.2){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--accent){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--accent){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
-                            </form>
-                            {% if not s.get('final_roster') %}
-                            <form method="post" action="{{ url_for('remove_signup', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;" onsubmit="return confirm('Remove this backup signup?')">
-                                <button type="submit" style="background:transparent; color:var(--danger); border:1px solid var(--danger); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">✕</button>
-                            </form>
+                            <a href="{{ url_for('profile', user_id=group['user_id']) }}" class="player-name" style="font-weight:600; color:var(--text); text-decoration:none; border-bottom:1px dashed var(--text-muted);">{{ group['username'] }}</a>
+                            {% else %}
+                            <span class="player-name" style="font-weight:600;">{{ group['username'] }}</span>
                             {% endif %}
+                            {% if pr == 'trial' %}<span style="font-size:0.68rem; font-weight:700; color:#4287f5; background:rgba(66,135,245,0.15); border:1px solid rgba(66,135,245,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
+                            {% elif pr == 'raider' %}<span style="font-size:0.68rem; font-weight:700; color:var(--accent); background:rgba(0,255,136,0.12); border:1px solid rgba(0,255,136,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
+                            {% elif pr == 'mainteam' %}<span style="font-size:0.68rem; font-weight:700; color:#a855f7; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
+                            {% else %}<span style="font-size:0.68rem; font-weight:700; color:#ffc107; background:rgba(255,193,7,0.12); border:1px solid rgba(255,193,7,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>{% endif %}
+                            {% if session.role == 'admin' %}
+                            <form method="post" action="{{ url_for('assign_player_role', user_id=group['user_id']) }}" style="display:inline-flex; align-items:center; gap:0.3rem; margin-left:auto;">
+                                <input type="hidden" name="run_id" value="{{ run['id'] }}">
+                                <select name="player_role" style="padding:0.2rem 0.4rem; background:var(--bg-tertiary); border:1px solid var(--border); border-radius:4px; color:var(--text); font-size:0.72rem;">
+                                    <option value="trial" {% if pr == 'trial' %}selected{% endif %}>🔵 Trial</option>
+                                    <option value="trainee" {% if pr == 'trainee' %}selected{% endif %}>🟡 Trainee</option>
+                                    <option value="raider" {% if pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
+                                    <option value="mainteam" {% if pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
+                                </select>
+                                <button type="submit" style="background:rgba(0,255,136,0.2); color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
+                            </form>
                             {% endif %}
                         </div>
+                        {% for s in bkp_sigs %}
+                        {% set nat_role = spec_to_role.get(s['spec'].split(',')[0].strip(), 'dps') %}
+                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); border-left:3px solid orange; {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
+                            {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:orange; min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
+                            <span style="min-width:95px; font-size:0.85rem; color:var(--text);">{{ s['char_class'] }}</span>
+                            <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
+                            {% if s.get('item_level') %}<span style="font-size:0.75rem; color:var(--accent); margin-left:0.3rem;">{{ s['item_level'] }} ilvl</span>{% endif %}
+                            <div style="display:flex; gap:4px; align-items:center; margin-left:auto; flex-shrink:0;">
+                                <img src="/static/icons/{{ role_icons.get(nat_role, 'dps_icon.png') }}" title="{{ nat_role|upper }} (BACKUP)" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
+                                <span style="font-size:0.62rem; font-weight:700; color:orange; border:1px solid orange; border-radius:3px; padding:0.1rem 0.35rem; white-space:nowrap;">BKP</span>
+                                {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
+                                {% if session.role == 'admin' %}
+                                <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
+                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(0,255,136,0.2){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--accent){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--accent){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
+                                </form>
+                                {% if not s.get('final_roster') %}
+                                <form method="post" action="{{ url_for('remove_signup', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;" onsubmit="return confirm('Remove this backup signup?')">
+                                    <button type="submit" style="background:transparent; color:var(--danger); border:1px solid var(--danger); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">✕</button>
+                                </form>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
                     </div>
                     {% endif %}
                     {% endfor %}
                 </div>
+                {% else %}
+                <p style="color: var(--text-muted);">No backups signed up.</p>
                 {% endif %}
             </div>
         </div>

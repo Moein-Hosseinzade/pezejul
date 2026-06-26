@@ -1,4 +1,4 @@
-# NAKAMA - WoW Raid Manager
+# Pezejul Raiding Club - WoW Raid Manager
 
 A Flask web application for managing WoW raid boost runs.
 
