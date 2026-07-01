@@ -20,6 +20,33 @@
             --success: #00ff88;
             --danger: #ff4757;
             --gradient: linear-gradient(135deg, #00ff88 0%, #00ccff 100%);
+            --navbar-bg: rgba(8,8,16,0.9);
+            --grid-line: rgba(0,255,136,0.03);
+            --bg-pulse-1: rgba(0,255,136,0.08);
+            --bg-pulse-2: rgba(255,51,102,0.06);
+            --bg-pulse-3: rgba(0,204,255,0.04);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f0f2f5;
+            --bg-secondary: #e4e7ed;
+            --bg-tertiary: #d8dce5;
+            --bg-card: #ffffff;
+            --text-primary: #0d0d1a;
+            --text-secondary: #3a3a5c;
+            --text-muted: #7a7a9a;
+            --border: #c8ccd8;
+            --accent: #00b860;
+            --accent-glow: rgba(0, 184, 96, 0.3);
+            --accent-secondary: #e0003a;
+            --success: #00b860;
+            --danger: #e03050;
+            --gradient: linear-gradient(135deg, #00b860 0%, #0099cc 100%);
+            --navbar-bg: rgba(240,242,245,0.92);
+            --grid-line: rgba(0,160,80,0.04);
+            --bg-pulse-1: rgba(0,184,96,0.06);
+            --bg-pulse-2: rgba(220,0,60,0.04);
+            --bg-pulse-3: rgba(0,153,204,0.03);
         }
         
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -41,10 +68,10 @@
             content: '';
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: 
-                radial-gradient(ellipse at 10% 20%, rgba(0,255,136,0.08) 0%, transparent 40%),
-                radial-gradient(ellipse at 90% 80%, rgba(255,51,102,0.06) 0%, transparent 40%),
-                radial-gradient(ellipse at 50% 50%, rgba(0,204,255,0.04) 0%, transparent 60%);
+            background:
+                radial-gradient(ellipse at 10% 20%, var(--bg-pulse-1) 0%, transparent 40%),
+                radial-gradient(ellipse at 90% 80%, var(--bg-pulse-2) 0%, transparent 40%),
+                radial-gradient(ellipse at 50% 50%, var(--bg-pulse-3) 0%, transparent 60%);
             pointer-events: none;
             z-index: -1;
             animation: bgPulse 8s ease-in-out infinite;
@@ -60,9 +87,9 @@
             content: '';
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background-image: 
-                linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+            background-image:
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
             background-size: 50px 50px;
             pointer-events: none;
             z-index: -1;
@@ -72,7 +99,7 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            background: rgba(8,8,16,0.9);
+            background: var(--navbar-bg);
             backdrop-filter: blur(20px);
             border-bottom: 1px solid var(--border);
             padding: 0 2rem;
@@ -397,8 +424,8 @@
         }
         
         .btn-add {
-            background: linear-gradient(135deg, #00ff88 0%, #00ccff 100%);
-            color: #080810;
+            background: var(--gradient);
+            color: var(--bg-primary);
             font-weight: 700;
         }
         
@@ -728,6 +755,47 @@
             opacity: 0.5;
         }
         
+        .theme-toggle {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            width: 44px;
+            height: 24px;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.3s ease, border-color 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .theme-toggle::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease;
+            box-shadow: 0 0 6px var(--accent-glow);
+        }
+
+        [data-theme="light"] .theme-toggle::before {
+            transform: translateX(20px);
+        }
+
+        .theme-toggle-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .theme-icon {
+            font-size: 0.85rem;
+            line-height: 1;
+            user-select: none;
+        }
+
         @media (max-width: 768px) {
             .container { padding: 2rem 1rem; }
             .page-title { font-size: 1.75rem; }
@@ -753,6 +821,14 @@
         input.flatpickr-input { cursor: pointer; }
     </style>
     {% block extra %}{% endblock %}
+    <script>
+        (function() {
+            var saved = localStorage.getItem('theme');
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = saved || (prefersDark ? 'dark' : 'light');
+            if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+        })();
+    </script>
 </head>
 <body>
     <nav class="navbar">
@@ -801,6 +877,11 @@
                     <a href="{{ url_for('login') }}" class="nav-link">Login</a>
                     <a href="{{ url_for('register') }}" class="nav-link">Register</a>
                 {% endif %}
+                <div class="theme-toggle-wrap">
+                    <span class="theme-icon" id="theme-icon-moon">🌙</span>
+                    <button class="theme-toggle" id="theme-toggle" title="Toggle light/dark mode" aria-label="Toggle light/dark mode"></button>
+                    <span class="theme-icon" id="theme-icon-sun">☀️</span>
+                </div>
             </div>
         </div>
     </nav>
@@ -816,6 +897,21 @@
         });
         document.addEventListener('click', function() {
             if (w) w.classList.remove('open');
+        });
+    })();
+
+    (function() {
+        const btn = document.getElementById('theme-toggle');
+        if (!btn) return;
+        btn.addEventListener('click', function() {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            if (isLight) {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+                localStorage.setItem('theme', 'light');
+            }
         });
     })();
     </script>
