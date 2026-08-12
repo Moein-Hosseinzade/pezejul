@@ -57,13 +57,13 @@ function updateSpecs() {
         const checked = currentSpecs.indexOf(sp) !== -1;
         const label = document.createElement('label');
         label.htmlFor = id;
-        label.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 10px; min-width:80px; background:' + (checked ? 'rgba(0,255,136,0.1)' : 'var(--bg-secondary)') + '; border:2px solid ' + (checked ? 'var(--accent)' : 'var(--border)') + '; border-radius:6px; cursor:pointer; font-size:0.78rem; transition:all 0.2s;';
+        label.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 10px; min-width:80px; background:' + (checked ? 'rgba(212,175,55,0.1)' : 'var(--bg-secondary)') + '; border:2px solid ' + (checked ? 'var(--accent)' : 'var(--border)') + '; border-radius:6px; cursor:pointer; font-size:0.78rem; transition:all 0.2s;';
         const chk = document.createElement('input');
         chk.type = 'checkbox'; chk.name = 'spec'; chk.value = sp; chk.id = id; chk.checked = checked;
         chk.style.cssText = 'position:absolute; opacity:0; pointer-events:none;';
         chk.addEventListener('change', function() {
             label.style.borderColor = this.checked ? 'var(--accent)' : 'var(--border)';
-            label.style.background = this.checked ? 'rgba(0,255,136,0.1)' : 'var(--bg-secondary)';
+            label.style.background = this.checked ? 'rgba(212,175,55,0.1)' : 'var(--bg-secondary)';
         });
         label.appendChild(chk);
         const iconFile = specIcons[cls + ':' + sp] || specIcons[sp];

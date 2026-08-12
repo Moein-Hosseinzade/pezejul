@@ -43,10 +43,10 @@
                     <div class="meta">
                         {% if profile_user['role'] == 'admin' %}<span style="color:var(--accent); font-weight:600;">★ ADMIN</span> · {% endif %}
                         {% set player_role = profile_user.get('player_role', 'trainee') %}
-                        <span style="{% if player_role == 'trial' %}color:#4287f5; font-weight:600;{% elif player_role == 'raider' %}color:var(--accent); font-weight:600;{% elif player_role == 'mainteam' %}color:#a855f7; font-weight:600;{% else %}color:#ffc107; font-weight:600;{% endif %}">
+                        <span style="{% if player_role == 'trial' %}color:var(--purple); font-weight:600;{% elif player_role == 'raider' %}color:var(--success); font-weight:600;{% elif player_role == 'mainteam' %}color:var(--gold); font-weight:600;{% else %}color:var(--gold-dim); font-weight:600;{% endif %}">
                             {% if player_role == 'trial' %}🔵 Trial{% elif player_role == 'raider' %}🟢 Raider{% elif player_role == 'mainteam' %}⭐ Main Team{% else %}🟡 Trainee{% endif %}
                         </span> ·
-                        Joined {{ profile_user['created_at'][:10] }}
+                        Joined {{ profile_user['created_at'].strftime('%Y-%m-%d') }}
                     </div>
                 </div>
             </div>
@@ -114,14 +114,14 @@
                 </div>
                 {% endif %}
                 {% if profile_user.get('dawn_tag') %}
-                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid #00ccff;">
-                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#00ccff; min-width:70px;">DAWN</span>
+                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid var(--purple);">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:var(--purple); min-width:70px;">DAWN</span>
                     <span style="font-weight:500;">{{ profile_user['dawn_tag'] }}</span>
                 </div>
                 {% endif %}
                 {% if profile_user.get('sheba_number') %}
-                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid #ffc800;">
-                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ffc800; min-width:70px;">SHEBA</span>
+                <div style="display:flex; align-items:center; gap:0.7rem; padding:0.5rem 0.8rem; background:var(--bg-secondary); border-radius:6px; border-left:3px solid var(--gold);">
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:var(--gold); min-width:70px;">SHEBA</span>
                     <span style="font-weight:500; font-family:monospace; letter-spacing:0.5px;">{{ profile_user['sheba_number'] }}</span>
                 </div>
                 {% endif %}
@@ -140,12 +140,12 @@
                     </span>
                 </div>
                 <div style="display:flex; align-items:center; gap:0.7rem;">
-                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#00ccff; min-width:70px;">DAWN</span>
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:var(--purple); min-width:70px;">DAWN</span>
                     <input type="text" name="dawn_tag" value="{{ profile_user.get('dawn_tag') or '' }}" placeholder="In-game tag"
                            style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.9rem;">
                 </div>
                 <div style="display:flex; align-items:center; gap:0.7rem;">
-                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#ffc800; min-width:70px;">SHEBA</span>
+                    <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:var(--gold); min-width:70px;">SHEBA</span>
                     <input type="text" name="sheba_number" value="{{ profile_user.get('sheba_number') or '' }}" placeholder="IR000000000000000000000000"
                            style="flex:1; padding:0.5rem 0.7rem; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.9rem; font-family:monospace;">
                 </div>
@@ -176,7 +176,7 @@
             <h3 style="margin-bottom: 1rem;">💰 Payment Characters</h3>
             {% if payment_chars %}
             {% for p in payment_chars %}
-            <div style="display:flex; align-items:center; gap:0.8rem; padding:0.6rem 0.8rem; background:var(--bg-secondary); border-radius:8px; margin-bottom:0.5rem; border-left:3px solid #ffc800;">
+            <div style="display:flex; align-items:center; gap:0.8rem; padding:0.6rem 0.8rem; background:var(--bg-secondary); border-radius:8px; margin-bottom:0.5rem; border-left:3px solid var(--gold);">
                 <div style="flex:1;">
                     <div style="font-weight:600;">{{ p['char_name'] }}</div>
                     <div style="color:var(--text-muted); font-size:0.78rem;">{{ p['realm'] }}</div>
@@ -258,11 +258,11 @@
                         {% if c['realm'] %}<span style="color:var(--text-muted); font-weight:400; font-size:0.82rem;">· {{ c['realm'] }}</span>{% endif %}
                         {% for diff in char_saves.get(c['char_name'], []) %}
                             {% if diff == 'Mythic' %}
-                            <span title="Saved on Mythic this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(255,51,102,0.15); color:#ff3366; border:1px solid rgba(255,51,102,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 MYTHIC SAVED</span>
+                            <span title="Saved on Mythic this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(157,41,51,0.2); color:var(--danger-bright); border:1px solid rgba(157,41,51,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 MYTHIC SAVED</span>
                             {% elif diff == 'Heroic' %}
-                            <span title="Saved on Heroic this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(0,204,255,0.15); color:#00ccff; border:1px solid rgba(0,204,255,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 HC SAVED</span>
+                            <span title="Saved on Heroic this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(163,53,238,0.18); color:var(--purple); border:1px solid rgba(163,53,238,0.45); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 HC SAVED</span>
                             {% elif diff == 'Normal' %}
-                            <span title="Saved on Normal this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(107,255,138,0.15); color:#6bff8a; border:1px solid rgba(107,255,138,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 NM SAVED</span>
+                            <span title="Saved on Normal this week" style="display:inline-flex; align-items:center; gap:3px; background:rgba(124,189,30,0.15); color:var(--success); border:1px solid rgba(124,189,30,0.4); padding:0.1rem 0.5rem; border-radius:4px; font-size:0.65rem; font-weight:700; letter-spacing:0.5px;">🔒 NM SAVED</span>
                             {% endif %}
                         {% endfor %}
                     </div>
@@ -270,7 +270,7 @@
                         <span class="char-class">{{ c['char_class'] }}</span>
                         {% for sp in c['spec'].split(',') %}{% set sp = sp.strip() %}{% if sp %}
                             {% set role = spec_to_role.get(sp, 'dps') %}
-                            <span style="display:inline-flex; align-items:center; gap:3px; background:var(--bg-tertiary); padding:0.1rem 0.4rem; border-radius:3px; font-size:0.72rem; border-left:2px solid {% if role == 'tank' %}#00ff88{% elif role == 'healer' %}#00ccff{% else %}#ff6464{% endif %};">{{ sp }} <span style="opacity:0.65; font-size:0.62rem;">{{ role.upper() }}</span></span>
+                            <span style="display:inline-flex; align-items:center; gap:3px; background:var(--bg-tertiary); padding:0.1rem 0.4rem; border-radius:3px; font-size:0.72rem; border-left:2px solid {% if role == 'tank' %}var(--success){% elif role == 'healer' %}var(--purple){% else %}var(--danger-bright){% endif %};">{{ sp }} <span style="opacity:0.65; font-size:0.62rem;">{{ role.upper() }}</span></span>
                         {% endif %}{% endfor %}
                         {% if c['item_level'] %}<span style="color:var(--accent);">{{ c['item_level'] }} ilvl</span>{% endif %}
                     </div>
@@ -333,9 +333,9 @@
                 <div style="font-weight:600; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                     {% if s['final_roster'] %}<span style="color:var(--accent);">★</span>{% endif %}
                     <span>{{ s['run_title'] }}</span>
-                    {% if s['difficulty'] == 'Mythic' %}<span class="status-badge" style="background:rgba(255,51,102,0.2); color:#ff3366; border:1px solid rgba(255,51,102,0.4);">🔥 MYTHIC</span>
-                    {% elif s['difficulty'] == 'Normal' %}<span class="status-badge" style="background:rgba(107,255,138,0.2); color:#6bff8a; border:1px solid rgba(107,255,138,0.4);">🟢 NM</span>
-                    {% else %}<span class="status-badge" style="background:rgba(0,204,255,0.2); color:#00ccff; border:1px solid rgba(0,204,255,0.4);">⚔️ HC</span>{% endif %}
+                    {% if s['difficulty'] == 'Mythic' %}<span class="status-badge" style="background:rgba(157,41,51,0.2); color:var(--danger-bright); border:1px solid rgba(157,41,51,0.4);">🔥 MYTHIC</span>
+                    {% elif s['difficulty'] == 'Normal' %}<span class="status-badge" style="background:rgba(124,189,30,0.15); color:var(--success); border:1px solid rgba(124,189,30,0.4);">🟢 NM</span>
+                    {% else %}<span class="status-badge" style="background:rgba(163,53,238,0.18); color:var(--purple); border:1px solid rgba(163,53,238,0.45);">⚔️ HC</span>{% endif %}
                     {% if s['archived'] %}<span class="status-badge" style="background:var(--text-muted); color:#fff;">ARCHIVED</span>{% endif %}
                 </div>
                 <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem; display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center;">
@@ -343,11 +343,11 @@
                     {% if s['char_name'] %}<span style="color:var(--text); font-weight:600;">⚔️ {{ s['char_name'] }}</span>{% else %}<span style="color:var(--text-muted); font-style:italic;">⚠️ no char name (legacy signup)</span>{% endif %}
                     <span style="color:var(--accent);">{{ s['char_class'] }}</span>
                     <span>{{ s['spec'] }}</span>
-                    {% if s['role_type'] == 'tank' %}<span class="status-badge" style="background:#00ff88; color:#000;">TANK</span>
-                    {% elif s['role_type'] == 'healer' %}<span class="status-badge" style="background:#00ccff; color:#000;">HEALER</span>
-                    {% elif s['role_type'] == 'backup' %}<span class="status-badge" style="background:orange;">BACKUP</span>
-                    {% elif s['role_type'] == 'loot' %}<span class="status-badge" style="background:purple;">LB</span>
-                    {% else %}<span class="status-badge" style="background:#ff6464; color:#000;">DPS</span>{% endif %}
+                    {% if s['role_type'] == 'tank' %}<span class="status-badge" style="background:var(--success); color:#000;">TANK</span>
+                    {% elif s['role_type'] == 'healer' %}<span class="status-badge" style="background:var(--purple); color:#000;">HEALER</span>
+                    {% elif s['role_type'] == 'backup' %}<span class="status-badge" style="background:var(--gold-dim);">BACKUP</span>
+                    {% elif s['role_type'] == 'loot' %}<span class="status-badge" style="background:var(--purple);">LB</span>
+                    {% else %}<span class="status-badge" style="background:var(--danger-bright); color:#000;">DPS</span>{% endif %}
                     {% if s['item_level'] %}<span style="color:var(--accent);">{{ s['item_level'] }} ilvl</span>{% endif %}
                 </div>
             </div>
@@ -387,7 +387,7 @@ function updateSpecs() {
         chk.style.cssText = 'position:absolute; opacity:0; pointer-events:none;';
         chk.addEventListener('change', function() {
             label.style.borderColor = this.checked ? 'var(--accent)' : 'var(--border)';
-            label.style.background = this.checked ? 'rgba(0,255,136,0.1)' : 'var(--bg-secondary)';
+            label.style.background = this.checked ? 'rgba(212,175,55,0.1)' : 'var(--bg-secondary)';
         });
         label.appendChild(chk);
         const iconFile = specIcons[cls + ':' + sp] || specIcons[sp];

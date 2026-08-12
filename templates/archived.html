@@ -13,11 +13,11 @@
             <span class="status full">ARCHIVED</span>
             {% set diff = run['difficulty'] if run['difficulty'] else 'Heroic' %}
             {% if diff == 'Mythic' %}
-            <span class="status" style="background:rgba(255,51,102,0.15); color:#ff3366; border:1px solid rgba(255,51,102,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">🔥 MYTHIC</span>
+            <span class="status" style="background:rgba(157,41,51,0.2); color:var(--danger-bright); border:1px solid rgba(157,41,51,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">🔥 MYTHIC</span>
             {% elif diff == 'Normal' %}
-            <span class="status" style="background:rgba(107,255,138,0.15); color:#6bff8a; border:1px solid rgba(107,255,138,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">🟢 NORMAL</span>
+            <span class="status" style="background:rgba(124,189,30,0.15); color:var(--success); border:1px solid rgba(124,189,30,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">🟢 NORMAL</span>
             {% else %}
-            <span class="status" style="background:rgba(0,204,255,0.15); color:#00ccff; border:1px solid rgba(0,204,255,0.4); font-size:0.6rem; padding:0.15rem 0.4rem;">⚔️ HEROIC</span>
+            <span class="status" style="background:rgba(163,53,238,0.18); color:var(--purple); border:1px solid rgba(163,53,238,0.45); font-size:0.6rem; padding:0.15rem 0.4rem;">⚔️ HEROIC</span>
             {% endif %}
         </div>
         <p class="run-desc">{{ run['description'][:120] if run['description'] else 'No description provided.' }}{% if run['description'] and run['description']|length > 120 %}…{% endif %}</p>

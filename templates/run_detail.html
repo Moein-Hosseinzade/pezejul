@@ -16,17 +16,17 @@
 #class-buttons, #spec-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .btn-role { padding: 10px 18px; background: var(--bg-secondary); color: var(--text); border: 2px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
 .btn-role:hover { border-color: var(--accent); }
-.btn-role.selected { border-color: var(--accent); background: rgba(0,255,136,0.15); }
+.btn-role.selected { border-color: var(--accent); background: rgba(212,175,55,0.15); }
 .btn-class { padding: 8px 14px; background: var(--bg-secondary); color: var(--text); border: 2px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
 .btn-class:hover { border-color: var(--accent); }
-.btn-class.selected { border-color: var(--accent); background: rgba(0,255,136,0.15); }
-.btn-join { padding: 10px 20px; background: var(--accent); color: #000; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 1rem; }
+.btn-class.selected { border-color: var(--accent); background: rgba(212,175,55,0.15); }
+.btn-join { padding: 10px 20px; background: var(--accent); color: #221a0c; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 1rem; }
 .btn-join:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn-join-float { position: fixed; bottom: 24px; right: 24px; z-index: 999; padding: 14px 22px; background: var(--accent); color: #000; border: none; border-radius: 50px; cursor: pointer; font-weight: 700; font-size: 1rem; box-shadow: 0 6px 24px rgba(0,255,136,0.45), 0 2px 8px rgba(0,0,0,0.3); display: inline-flex; align-items: center; gap: 8px; transition: transform 0.15s, box-shadow 0.15s; }
+.btn-join-float { position: fixed; bottom: 24px; right: 24px; z-index: 999; padding: 14px 22px; background: var(--accent); color: #221a0c; border: none; border-radius: 50px; cursor: pointer; font-weight: 700; font-size: 1rem; box-shadow: 0 6px 24px rgba(212,175,55,0.45), 0 2px 8px rgba(0,0,0,0.3); display: inline-flex; align-items: center; gap: 8px; transition: transform 0.15s, box-shadow 0.15s; }
 .btn-join-float.is-scroll { background: var(--bg-secondary); color: var(--accent); border: 2px solid var(--accent); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
 .btn-join-float.is-scroll .count-badge { display: none; }
-.btn-join-float:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,255,136,0.6), 0 3px 10px rgba(0,0,0,0.35); }
-.btn-join-float .count-badge { background: #000; color: var(--accent); border-radius: 999px; padding: 2px 9px; font-size: 0.78rem; font-weight: 700; }
+.btn-join-float:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(212,175,55,0.6), 0 3px 10px rgba(0,0,0,0.35); }
+.btn-join-float .count-badge { background: #221a0c; color: var(--accent); border-radius: 999px; padding: 2px 9px; font-size: 0.78rem; font-weight: 700; }
 @media (max-width: 600px) { .btn-join-float { bottom: 16px; right: 16px; left: 16px; justify-content: center; border-radius: 12px; } }
 #ajax-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--accent); box-shadow: 0 0 10px var(--accent); z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0; pointer-events: none; }
 #ajax-progress.is-loading { opacity: 1; width: 70%; transition: width 8s cubic-bezier(0.1, 0.5, 0.2, 1), opacity 0.15s; }
@@ -43,11 +43,11 @@
                 <h1 class="detail-title">{{ run['title'] }}</h1>
                 {% set diff = run['difficulty'] if run['difficulty'] else 'Heroic' %}
                 {% if diff == 'Mythic' %}
-                <span class="status" style="background:rgba(255,51,102,0.15); color:#ff3366; border:1px solid rgba(255,51,102,0.4);">🔥 MYTHIC</span>
+                <span class="status" style="background:rgba(157,41,51,0.2); color:var(--danger-bright); border:1px solid rgba(157,41,51,0.4);">🔥 MYTHIC</span>
                 {% elif diff == 'Normal' %}
-                <span class="status" style="background:rgba(107,255,138,0.15); color:#6bff8a; border:1px solid rgba(107,255,138,0.4);">🟢 NORMAL</span>
+                <span class="status" style="background:rgba(124,189,30,0.15); color:var(--success); border:1px solid rgba(124,189,30,0.4);">🟢 NORMAL</span>
                 {% else %}
-                <span class="status" style="background:rgba(0,204,255,0.15); color:#00ccff; border:1px solid rgba(0,204,255,0.4);">⚔️ HEROIC</span>
+                <span class="status" style="background:rgba(163,53,238,0.18); color:var(--purple); border:1px solid rgba(163,53,238,0.45);">⚔️ HEROIC</span>
                 {% endif %}
                 <span class="status open">{{ grouped_signups|length }} ENLISTED</span>
                 {% if session.role == 'admin' %}
@@ -70,9 +70,9 @@
             </div>
 
             {% if session.role == 'admin' %}
-            <div style="background: var(--bg-secondary); border:1px solid var(--border); border-left:3px solid #ffc800; border-radius:8px; padding:1rem 1.2rem; margin-bottom:1.5rem;">
+            <div style="background: var(--bg-secondary); border:1px solid var(--border); border-left:3px solid var(--gold); border-radius:8px; padding:1rem 1.2rem; margin-bottom:1.5rem;">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.6rem;">
-                    <h3 style="font-size:0.95rem; letter-spacing:0.5px; color:#ffc800; margin:0;">📋 Attendance / Announcement</h3>
+                    <h3 style="font-size:0.95rem; letter-spacing:0.5px; color:var(--gold); margin:0;">📋 Attendance / Announcement</h3>
                     <span style="font-size:0.7rem; color:var(--text-muted);">Admin-only editor · visible to all</span>
                 </div>
                 <form method="post" action="{{ url_for('update_attendance', run_id=run['id']) }}" style="margin:0;">
@@ -82,8 +82,8 @@
                 </form>
             </div>
             {% elif run['attendance'] %}
-            <div style="background: var(--bg-secondary); border:1px solid var(--border); border-left:3px solid #ffc800; border-radius:8px; padding:1rem 1.2rem; margin-bottom:1.5rem;">
-                <h3 style="font-size:0.85rem; letter-spacing:1px; color:#ffc800; margin:0 0 0.5rem 0;">📋 ATTENDANCE / ANNOUNCEMENT</h3>
+            <div style="background: var(--bg-secondary); border:1px solid var(--border); border-left:3px solid var(--gold); border-radius:8px; padding:1rem 1.2rem; margin-bottom:1.5rem;">
+                <h3 style="font-size:0.85rem; letter-spacing:1px; color:var(--gold); margin:0 0 0.5rem 0;">📋 ATTENDANCE / ANNOUNCEMENT</h3>
                 <div style="color:var(--text); white-space:pre-wrap; font-size:0.95rem; line-height:1.5;">{{ run['attendance'] }}</div>
             </div>
             {% endif %}
@@ -92,7 +92,7 @@
                 <h3>Raid Buffs</h3>
                 <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:0.5rem; margin-bottom:0.5rem;">
                 {% for b in raid_buffs %}
-                <div style="display:flex; align-items:center; gap:0.55rem; padding:0.45rem 0.7rem; border-radius:7px; border:1px solid {% if b['covered'] %}rgba(0,255,136,0.35){% else %}var(--border){% endif %}; background:{% if b['covered'] %}rgba(0,255,136,0.07){% else %}var(--bg-secondary){% endif %};">
+                <div style="display:flex; align-items:center; gap:0.55rem; padding:0.45rem 0.7rem; border-radius:7px; border:1px solid {% if b['covered'] %}rgba(212,175,55,0.45){% else %}var(--border){% endif %}; background:{% if b['covered'] %}rgba(212,175,55,0.07){% else %}var(--bg-secondary){% endif %};">
                     <img src="/static/icons/{{ b['icon'] }}" style="width:28px;height:28px;border-radius:4px;flex-shrink:0;" onerror="this.style.display='none'">
                     <div style="min-width:0;">
                         <div style="font-size:0.75rem; font-weight:600; color:{% if b['covered'] %}var(--accent){% else %}var(--text-muted){% endif %}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ b['buff'] }}</div>
@@ -148,7 +148,7 @@
                     </div>
 
                     {% if not user_characters %}
-                    <div style="padding: 1.2rem; background:var(--bg-secondary); border-radius:8px; border-left:3px solid orange;">
+                    <div style="padding: 1.2rem; background:var(--bg-secondary); border-radius:8px; border-left:3px solid var(--gold-dim);">
                         <p style="margin-bottom:0.6rem;">You don't have any characters saved yet.</p>
                         <a href="{{ url_for('profile') }}" class="btn btn-primary" style="margin-top:0; padding:0.5rem 1rem; font-size:0.85rem;">⚔️ Add your characters first</a>
                     </div>
@@ -175,7 +175,7 @@
                             <div id="char-roster" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.6rem;">
                                 {% for c in user_characters %}
                                 {% set is_locked = c['char_name'] in locked_chars %}
-                                <div style="background:var(--bg-secondary); border:1px solid {% if is_locked %}rgba(255,71,87,0.4){% else %}var(--border){% endif %}; border-radius:8px; padding:0.7rem 0.9rem; {% if is_locked %}opacity:0.55;{% endif %} position:relative;">
+                                <div style="background:var(--bg-secondary); border:1px solid {% if is_locked %}rgba(157,41,51,0.4){% else %}var(--border){% endif %}; border-radius:8px; padding:0.7rem 0.9rem; {% if is_locked %}opacity:0.55;{% endif %} position:relative;">
                                     <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.5rem;">
                                         {% if class_icons.get(c['char_class']) %}
                                         <img src="/static/icons/{{ class_icons[c['char_class']] }}" style="width:28px;height:28px;border-radius:4px;" onerror="this.style.display='none'">
@@ -188,7 +188,7 @@
                                         </div>
                                     </div>
                                     {% if is_locked %}
-                                    <div style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem 0.6rem; background:rgba(255,71,87,0.1); border-radius:5px; font-size:0.78rem; color:var(--danger);">
+                                    <div style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem 0.6rem; background:rgba(157,41,51,0.15); border-radius:5px; font-size:0.78rem; color:var(--danger-bright);">
                                         🔒 Done this week — character locked
                                     </div>
                                     {% else %}
@@ -239,13 +239,13 @@
                             {% endif %}
                             {% set pr = group.get('player_role') or 'trainee' %}
                             {% if pr == 'trial' %}
-                            <span style="font-size:0.68rem; font-weight:700; color:#4287f5; background:rgba(66,135,245,0.15); border:1px solid rgba(66,135,245,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
+                            <span style="font-size:0.68rem; font-weight:700; color:var(--purple); background:rgba(163,53,238,0.15); border:1px solid rgba(163,53,238,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
                             {% elif pr == 'raider' %}
-                            <span style="font-size:0.68rem; font-weight:700; color:var(--accent); background:rgba(0,255,136,0.12); border:1px solid rgba(0,255,136,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
+                            <span style="font-size:0.68rem; font-weight:700; color:var(--success); background:rgba(124,189,30,0.12); border:1px solid rgba(124,189,30,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
                             {% elif pr == 'mainteam' %}
-                            <span style="font-size:0.68rem; font-weight:700; color:#a855f7; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
+                            <span style="font-size:0.68rem; font-weight:700; color:var(--gold); background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
                             {% else %}
-                            <span style="font-size:0.68rem; font-weight:700; color:#ffc107; background:rgba(255,193,7,0.12); border:1px solid rgba(255,193,7,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>
+                            <span style="font-size:0.68rem; font-weight:700; color:var(--gold-dim); background:rgba(138,114,48,0.12); border:1px solid rgba(138,114,48,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>
                             {% endif %}
                             {% if group['signups']|length > 1 %}
                             <span style="font-size:0.7rem; color:var(--accent); font-weight:600;">{{ group['signups']|length }} roles</span>
@@ -259,12 +259,12 @@
                                     <option value="raider" {% if pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
                                     <option value="mainteam" {% if pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
                                 </select>
-                                <button type="submit" style="background:rgba(0,255,136,0.2); color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
+                                <button type="submit" style="background:rgba(212,175,55,0.15); color:var(--gold-bright); border:1px solid var(--border-gold-strong); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
                             </form>
                             {% endif %}
                         </div>
                         {% for s in group['signups'] %}
-                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
+                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); {% if s.get('final_roster') %}background:rgba(212,175,55,0.06); border-left:3px solid var(--accent);{% endif %}">
                             {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:var(--accent); min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
                             <span style="min-width:95px; font-size:0.85rem; color:var(--text);">{{ s['char_class'] }}</span>
                             <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
@@ -277,7 +277,7 @@
                                 {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
                                 {% if session.role == 'admin' %}
                                 <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
-                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(0,255,136,0.2){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--accent){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--accent){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
+                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(212,175,55,0.15){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--gold-bright){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--border-gold-strong){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
                                 </form>
                                 {% if not s.get('final_roster') %}
                                 <form method="post" action="{{ url_for('remove_signup', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;" onsubmit="return confirm('Remove this signup?')">
@@ -306,17 +306,17 @@
                     {% set lb_sigs = group['signups'] | selectattr('role_type', 'equalto', 'loot') | list %}
                     {% if lb_sigs %}
                     {% set pr = group.get('player_role') or 'trainee' %}
-                    <div style="border-radius:8px; overflow:hidden; border:1px solid rgba(192,128,255,0.3);">
+                    <div style="border-radius:8px; overflow:hidden; border:1px solid rgba(163,53,238,0.35);">
                         <div style="display:flex; align-items:center; padding:0.4rem 0.7rem; background:var(--bg-secondary); gap:0.5rem; flex-wrap:wrap;">
                             {% if session.role == 'admin' %}
                             <a href="{{ url_for('profile', user_id=group['user_id']) }}" class="player-name" style="font-weight:600; color:var(--text); text-decoration:none; border-bottom:1px dashed var(--text-muted);">{{ group['username'] }}</a>
                             {% else %}
                             <span class="player-name" style="font-weight:600;">{{ group['username'] }}</span>
                             {% endif %}
-                            {% if pr == 'trial' %}<span style="font-size:0.68rem; font-weight:700; color:#4287f5; background:rgba(66,135,245,0.15); border:1px solid rgba(66,135,245,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
-                            {% elif pr == 'raider' %}<span style="font-size:0.68rem; font-weight:700; color:var(--accent); background:rgba(0,255,136,0.12); border:1px solid rgba(0,255,136,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
-                            {% elif pr == 'mainteam' %}<span style="font-size:0.68rem; font-weight:700; color:#a855f7; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
-                            {% else %}<span style="font-size:0.68rem; font-weight:700; color:#ffc107; background:rgba(255,193,7,0.12); border:1px solid rgba(255,193,7,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>{% endif %}
+                            {% if pr == 'trial' %}<span style="font-size:0.68rem; font-weight:700; color:var(--purple); background:rgba(163,53,238,0.15); border:1px solid rgba(163,53,238,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
+                            {% elif pr == 'raider' %}<span style="font-size:0.68rem; font-weight:700; color:var(--success); background:rgba(124,189,30,0.12); border:1px solid rgba(124,189,30,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
+                            {% elif pr == 'mainteam' %}<span style="font-size:0.68rem; font-weight:700; color:var(--gold); background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
+                            {% else %}<span style="font-size:0.68rem; font-weight:700; color:var(--gold-dim); background:rgba(138,114,48,0.12); border:1px solid rgba(138,114,48,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>{% endif %}
                             {% if session.role == 'admin' %}
                             <form method="post" action="{{ url_for('assign_player_role', user_id=group['user_id']) }}" style="display:inline-flex; align-items:center; gap:0.3rem; margin-left:auto;">
                                 <input type="hidden" name="run_id" value="{{ run['id'] }}">
@@ -326,13 +326,13 @@
                                     <option value="raider" {% if pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
                                     <option value="mainteam" {% if pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
                                 </select>
-                                <button type="submit" style="background:rgba(0,255,136,0.2); color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
+                                <button type="submit" style="background:rgba(212,175,55,0.15); color:var(--gold-bright); border:1px solid var(--border-gold-strong); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
                             </form>
                             {% endif %}
                         </div>
                         {% for s in lb_sigs %}
-                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); border-left:3px solid #c080ff; {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
-                            {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:#c080ff; min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
+                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); border-left:3px solid var(--purple); {% if s.get('final_roster') %}background:rgba(212,175,55,0.06); border-left:3px solid var(--accent);{% endif %}">
+                            {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:var(--purple); min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
                             <span style="min-width:95px; font-size:0.85rem; color:var(--text);">{{ s['char_class'] }}</span>
                             <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
                             {% if s.get('item_level') %}<span style="font-size:0.75rem; color:var(--accent); margin-left:0.3rem;">{{ s['item_level'] }} ilvl</span>{% endif %}
@@ -341,7 +341,7 @@
                                 {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
                                 {% if session.role == 'admin' %}
                                 <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
-                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(0,255,136,0.2){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--accent){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--accent){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
+                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(212,175,55,0.15){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--gold-bright){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--border-gold-strong){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
                                 </form>
                                 {% if not s.get('final_roster') %}
                                 <form method="post" action="{{ url_for('remove_signup', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;" onsubmit="return confirm('Remove this signup?')">
@@ -371,17 +371,17 @@
                     {% set bkp_sigs = group['signups'] | selectattr('role_type', 'equalto', 'backup') | list %}
                     {% if bkp_sigs %}
                     {% set pr = group.get('player_role') or 'trainee' %}
-                    <div style="border-radius:8px; overflow:hidden; border:1px solid rgba(255,165,0,0.3);">
+                    <div style="border-radius:8px; overflow:hidden; border:1px solid rgba(138,114,48,0.4);">
                         <div style="display:flex; align-items:center; padding:0.4rem 0.7rem; background:var(--bg-secondary); gap:0.5rem; flex-wrap:wrap;">
                             {% if session.role == 'admin' %}
                             <a href="{{ url_for('profile', user_id=group['user_id']) }}" class="player-name" style="font-weight:600; color:var(--text); text-decoration:none; border-bottom:1px dashed var(--text-muted);">{{ group['username'] }}</a>
                             {% else %}
                             <span class="player-name" style="font-weight:600;">{{ group['username'] }}</span>
                             {% endif %}
-                            {% if pr == 'trial' %}<span style="font-size:0.68rem; font-weight:700; color:#4287f5; background:rgba(66,135,245,0.15); border:1px solid rgba(66,135,245,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
-                            {% elif pr == 'raider' %}<span style="font-size:0.68rem; font-weight:700; color:var(--accent); background:rgba(0,255,136,0.12); border:1px solid rgba(0,255,136,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
-                            {% elif pr == 'mainteam' %}<span style="font-size:0.68rem; font-weight:700; color:#a855f7; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
-                            {% else %}<span style="font-size:0.68rem; font-weight:700; color:#ffc107; background:rgba(255,193,7,0.12); border:1px solid rgba(255,193,7,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>{% endif %}
+                            {% if pr == 'trial' %}<span style="font-size:0.68rem; font-weight:700; color:var(--purple); background:rgba(163,53,238,0.15); border:1px solid rgba(163,53,238,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🔵 TRIAL</span>
+                            {% elif pr == 'raider' %}<span style="font-size:0.68rem; font-weight:700; color:var(--success); background:rgba(124,189,30,0.12); border:1px solid rgba(124,189,30,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟢 RAIDER</span>
+                            {% elif pr == 'mainteam' %}<span style="font-size:0.68rem; font-weight:700; color:var(--gold); background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.4); padding:0.1rem 0.4rem; border-radius:3px;">⭐ MAIN</span>
+                            {% else %}<span style="font-size:0.68rem; font-weight:700; color:var(--gold-dim); background:rgba(138,114,48,0.12); border:1px solid rgba(138,114,48,0.4); padding:0.1rem 0.4rem; border-radius:3px;">🟡 TRAINEE</span>{% endif %}
                             {% if session.role == 'admin' %}
                             <form method="post" action="{{ url_for('assign_player_role', user_id=group['user_id']) }}" style="display:inline-flex; align-items:center; gap:0.3rem; margin-left:auto;">
                                 <input type="hidden" name="run_id" value="{{ run['id'] }}">
@@ -391,24 +391,24 @@
                                     <option value="raider" {% if pr == 'raider' %}selected{% endif %}>🟢 Raider</option>
                                     <option value="mainteam" {% if pr == 'mainteam' %}selected{% endif %}>⭐ Main Team</option>
                                 </select>
-                                <button type="submit" style="background:rgba(0,255,136,0.2); color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
+                                <button type="submit" style="background:rgba(212,175,55,0.15); color:var(--gold-bright); border:1px solid var(--border-gold-strong); border-radius:4px; padding:0.15rem 0.5rem; font-size:0.65rem; cursor:pointer; white-space:nowrap;">Set</button>
                             </form>
                             {% endif %}
                         </div>
                         {% for s in bkp_sigs %}
                         {% set nat_role = spec_to_role.get(s['spec'].split(',')[0].strip(), 'dps') %}
-                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); border-left:3px solid orange; {% if s.get('final_roster') %}background:rgba(0,255,136,0.06); border-left:3px solid var(--accent);{% endif %}">
-                            {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:orange; min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
+                        <div style="display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.7rem 0.35rem 1.2rem; border-top:1px solid var(--border); border-left:3px solid var(--gold-dim); {% if s.get('final_roster') %}background:rgba(212,175,55,0.06); border-left:3px solid var(--accent);{% endif %}">
+                            {% if s.get('char_name') %}<span style="font-size:0.8rem; font-weight:500; color:var(--gold-dim); min-width:90px;">{{ s['char_name'] }}</span>{% endif %}
                             <span style="min-width:95px; font-size:0.85rem; color:var(--text);">{{ s['char_class'] }}</span>
                             <span style="font-size:0.82rem; color:var(--text-muted);">{{ s['spec'] }}</span>
                             {% if s.get('item_level') %}<span style="font-size:0.75rem; color:var(--accent); margin-left:0.3rem;">{{ s['item_level'] }} ilvl</span>{% endif %}
                             <div style="display:flex; gap:4px; align-items:center; margin-left:auto; flex-shrink:0;">
                                 <img src="/static/icons/{{ role_icons.get(nat_role, 'dps_icon.png') }}" title="{{ nat_role|upper }} (BACKUP)" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
-                                <span style="font-size:0.62rem; font-weight:700; color:orange; border:1px solid orange; border-radius:3px; padding:0.1rem 0.35rem; white-space:nowrap;">BKP</span>
+                                <span style="font-size:0.62rem; font-weight:700; color:var(--gold-dim); border:1px solid rgba(138,114,48,0.5); border-radius:3px; padding:0.1rem 0.35rem; white-space:nowrap;">BKP</span>
                                 {% if s.get('final_roster') %}<span class="status-badge" style="background:var(--accent); color:#000;">★</span>{% endif %}
                                 {% if session.role == 'admin' %}
                                 <form method="post" action="{{ url_for('toggle_final_roster', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;">
-                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(0,255,136,0.2){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--accent){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--accent){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
+                                    <button type="submit" style="background:{% if s.get('final_roster') %}var(--danger){% else %}rgba(212,175,55,0.15){% endif %}; color:{% if s.get('final_roster') %}#fff{% else %}var(--gold-bright){% endif %}; border:1px solid {% if s.get('final_roster') %}var(--danger){% else %}var(--border-gold-strong){% endif %}; border-radius:4px; padding:0.15rem 0.5rem; font-size:0.72rem; cursor:pointer;">{% if s.get('final_roster') %}✕{% else %}+{% endif %}</button>
                                 </form>
                                 {% if not s.get('final_roster') %}
                                 <form method="post" action="{{ url_for('remove_signup', run_id=run['id'], signup_id=s['id']) }}" style="margin:0;" onsubmit="return confirm('Remove this backup signup?')">
@@ -470,10 +470,10 @@
             {% endif %}
             {% endmacro %}
 
-            {{ roster_section(roster_tanks,   '#00ff88', 'TANKS',        run['id']) }}
-            {{ roster_section(roster_healers,  '#00ccff', 'HEALERS',     run['id']) }}
-            {{ roster_section(roster_dps,      '#ff6464', 'DPS',         run['id']) }}
-            {{ roster_section(roster_loot,     '#c080ff', 'LOOT BODIES', run['id']) }}
+            {{ roster_section(roster_tanks,   'var(--success)', 'TANKS',        run['id']) }}
+            {{ roster_section(roster_healers,  'var(--purple)', 'HEALERS',     run['id']) }}
+            {{ roster_section(roster_dps,      'var(--danger-bright)', 'DPS',   run['id']) }}
+            {{ roster_section(roster_loot,     'var(--gold)', 'LOOT BODIES',    run['id']) }}
             {% if roster_count == 0 %}
             <p style="color: var(--text-muted); text-align: center;">Add boosters from the list</p>
             {% endif %}
@@ -506,7 +506,7 @@ updateCountdowns();
 setInterval(updateCountdowns, 60000);
 
 const roleIcons = {{ role_icons|tojson }};
-const roleColors = { tank: '#00ff88', healer: '#00ccff', dps: '#ff6464', backup: 'orange', loot: '#c080ff' };
+const roleColors = { tank: 'var(--success)', healer: 'var(--purple)', dps: 'var(--danger-bright)', backup: 'var(--gold-dim)', loot: 'var(--purple)' };
 let signMode = 'normal';
 let selections = [];
 

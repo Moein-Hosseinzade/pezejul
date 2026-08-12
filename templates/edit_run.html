@@ -35,7 +35,7 @@
                 </div>
             </div>
             <script>
-            const DIFF_COLORS = { Normal: '#6bff8a', Heroic: 'var(--accent)', Mythic: '#ff3366' };
+            const DIFF_COLORS = { Normal: 'var(--success)', Heroic: 'var(--purple)', Mythic: 'var(--danger-bright)' };
             function updateDiffLabels() {
                 const chosen = document.querySelector('input[name="difficulty"]:checked').value;
                 document.querySelectorAll('[data-diff]').forEach(lbl => {
