@@ -2,6 +2,10 @@ pezejul-raiding-club.zip
 
 # Environment / secrets
 .env
+.env.bak
+
+# Installer marker (per-server state, not source)
+.installed
 
 # Claude Code
 .claude/

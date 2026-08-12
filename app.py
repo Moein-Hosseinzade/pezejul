@@ -14,12 +14,19 @@ import pymysql
 import pymysql.cursors
 import requests
 from dotenv import load_dotenv
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = 'pezejul-raiding-club-secret-key-dev'
+app.secret_key = os.environ.get('SECRET_KEY', 'pezejul-raiding-club-secret-key-dev')
 app.permanent_session_lifetime = timedelta(days=2)
+
+# Behind nginx/Apache, trust X-Forwarded-* so url_for(_external=True) builds the real
+# public https://domain URL instead of http://127.0.0.1:5000. Only enable when a proxy
+# actually sits in front — otherwise clients could spoof those headers themselves.
+if os.environ.get('TRUST_PROXY', '').strip() in ('1', 'true', 'yes'):
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 # --- Logging: errors only to logs/pezejul-raiding-club.log, suppress HTTP request noise ---
 LOG_DIR = os.path.join(os.path.dirname(__file__), 'logs')
@@ -74,8 +81,15 @@ DB_CONFIG = {
 
 DISCORD_CLIENT_ID = os.environ.get('DISCORD_CLIENT_ID', '')
 DISCORD_CLIENT_SECRET = os.environ.get('DISCORD_CLIENT_SECRET', '')
-DISCORD_REDIRECT_URI = os.environ.get('DISCORD_REDIRECT_URI', 'http://127.0.0.1:5000/auth/discord/callback')
+# Optional hard override. Normally left blank so the callback URL is derived from the host
+# the request actually arrived on — 127.0.0.1 when browsing from the server itself, the
+# real domain/IP when browsing from anywhere else. Register every host you use in the
+# Discord Developer Portal; Discord accepts multiple redirect URIs per application.
+DISCORD_REDIRECT_URI = os.environ.get('DISCORD_REDIRECT_URI', '').strip()
 DISCORD_API_BASE = 'https://discord.com/api'
+
+def discord_redirect_uri():
+    return DISCORD_REDIRECT_URI or url_for('discord_callback', _external=True)
 
 AVATAR_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'avatars')
 os.makedirs(AVATAR_FOLDER, exist_ok=True)
@@ -262,11 +276,8 @@ def init_db():
                 (DB_CONFIG['db'],))
     if cur.fetchone()['cnt'] == 0:
         cur.execute('ALTER TABLE users ADD COLUMN discord_id VARCHAR(64) UNIQUE DEFAULT NULL')
-    # Seed default admin user for fresh installs: login admin / admin
-    cur.execute('SELECT id FROM users WHERE username = %s', ('admin',))
-    if not cur.fetchone():
-        cur.execute('INSERT INTO users (username, password, role) VALUES (%s, %s, %s)',
-                    ('admin', hash_password('admin'), 'admin'))
+    # No admin is seeded here — install.py creates the first admin with an operator-chosen
+    # password, so a fresh deployment never ships with known default credentials.
     cur.close()
     conn.close()
 
@@ -474,10 +485,14 @@ def register_cancel_discord():
 @app.route('/auth/discord/start')
 def discord_start():
     state = secrets.token_urlsafe(24)
+    redirect_uri = discord_redirect_uri()
     session['oauth_state'] = state
+    # Discord requires the token exchange to repeat the exact same redirect_uri, so pin the
+    # value we sent rather than re-deriving it on the callback request.
+    session['oauth_redirect_uri'] = redirect_uri
     params = urlencode({
         'client_id': DISCORD_CLIENT_ID,
-        'redirect_uri': DISCORD_REDIRECT_URI,
+        'redirect_uri': redirect_uri,
         'response_type': 'code',
         'scope': 'identify',
         'state': state,
@@ -487,7 +502,8 @@ def discord_start():
 @app.route('/auth/discord/callback')
 def discord_callback():
     state = request.args.get('state')
-    if not state or state != session.pop('oauth_state', None):
+    redirect_uri = session.pop('oauth_redirect_uri', None)
+    if not state or state != session.pop('oauth_state', None) or not redirect_uri:
         flash('Discord login failed — please try again')
         return redirect(url_for('register'))
 
@@ -501,7 +517,7 @@ def discord_callback():
         'client_secret': DISCORD_CLIENT_SECRET,
         'grant_type': 'authorization_code',
         'code': code,
-        'redirect_uri': DISCORD_REDIRECT_URI,
+        'redirect_uri': redirect_uri,
     })
     if not token_res.ok:
         flash('Could not verify your Discord account — please try again')
@@ -1195,6 +1211,17 @@ def upload_avatar():
     flash('Avatar updated!')
     return redirect(url_for('profile'))
 
+INSTALL_MARKER = os.path.join(os.path.dirname(__file__), '.installed')
+
+def require_setup():
+    """Refuse to boot an un-provisioned server with a clear next step instead of a stack trace."""
+    if not os.path.exists(INSTALL_MARKER) or not os.environ.get('SECRET_KEY'):
+        import sys
+        print('This server has not been set up yet.\n'
+              'Run:  python install.py\n', file=sys.stderr)
+        sys.exit(1)
+
 if __name__ == '__main__':
+    require_setup()
     init_db()
-    app.run(debug=False, host='0.0.0.0', port=5000)
+    app.run(debug=False, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
