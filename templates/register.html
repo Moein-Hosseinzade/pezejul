@@ -4,17 +4,34 @@
 <div class="auth-page">
     <div class="auth-card">
         <h1>New Recruit</h1>
-        <form method="post">
-            <div class="form-group">
-                <label>Username</label>
-                <input type="text" name="username" required minlength="3" maxlength="50" autocomplete="username">
+        {% if not discord_pending %}
+            <p style="text-align:center; color:var(--muted); margin-bottom:1.5rem;">
+                Sign up starts with verifying your Discord identity.
+            </p>
+            <a href="{{ url_for('discord_start') }}" class="btn btn-primary"
+               style="background:#5865F2; color:#fff; display:flex; align-items:center; justify-content:center; gap:0.6rem; box-shadow:0 4px 14px rgba(88,101,242,0.35);">
+                Continue with Discord
+            </a>
+        {% else %}
+            <div class="form-group" style="background:var(--panel-2); border:1px solid var(--border-gold); border-radius:6px; padding:0.9rem 1rem; display:flex; align-items:center; gap:0.75rem;">
+                <span style="font-size:0.72rem; font-weight:700; letter-spacing:1px; color:#5865F2;">DISCORD</span>
+                <span style="font-weight:600;">{{ discord_pending.discord_tag }}</span>
             </div>
-            <div class="form-group">
-                <label>Password</label>
-                <input type="password" name="password" required minlength="6" autocomplete="new-password">
-            </div>
-            <button type="submit" class="btn btn-primary">Enlist</button>
-        </form>
+            <form method="post">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" required minlength="3" maxlength="50" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" required minlength="6" autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn btn-primary">Enlist</button>
+            </form>
+            <p class="auth-link">
+                Not you? <a href="{{ url_for('register_cancel_discord') }}">Use a different Discord account</a>
+            </p>
+        {% endif %}
         <p class="auth-link">
             Already enlisted? <a href="{{ url_for('login') }}">Login</a>
         </p>

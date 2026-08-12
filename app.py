@@ -1,6 +1,7 @@
 """Pezejul Raiding Club - WoW Raid Manager"""
 import hashlib
 import logging
+import secrets
 import traceback
 from logging.handlers import RotatingFileHandler
 from flask import Flask, render_template, request, redirect, url_for, session, g, flash
@@ -8,8 +9,10 @@ from functools import wraps
 from collections import defaultdict
 import os
 from datetime import datetime, timedelta
+from urllib.parse import urlencode
 import pymysql
 import pymysql.cursors
+import requests
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -68,6 +71,11 @@ DB_CONFIG = {
     'cursorclass': pymysql.cursors.DictCursor,
     'autocommit': False,
 }
+
+DISCORD_CLIENT_ID = os.environ.get('DISCORD_CLIENT_ID', '')
+DISCORD_CLIENT_SECRET = os.environ.get('DISCORD_CLIENT_SECRET', '')
+DISCORD_REDIRECT_URI = os.environ.get('DISCORD_REDIRECT_URI', 'http://127.0.0.1:5000/auth/discord/callback')
+DISCORD_API_BASE = 'https://discord.com/api'
 
 AVATAR_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'avatars')
 os.makedirs(AVATAR_FOLDER, exist_ok=True)
@@ -193,6 +201,7 @@ def init_db():
         username VARCHAR(80) UNIQUE NOT NULL,
         password VARCHAR(255) NOT NULL,
         role VARCHAR(20) DEFAULT 'user',
+        discord_id VARCHAR(64) UNIQUE DEFAULT NULL,
         discord_tag VARCHAR(100) DEFAULT NULL,
         oblivion_tag VARCHAR(100) DEFAULT NULL,
         dawn_tag VARCHAR(100) DEFAULT NULL,
@@ -247,6 +256,12 @@ def init_db():
         realm VARCHAR(100) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
+    # Migration guard: add discord_id to users table for installs that predate Discord login
+    cur.execute('''SELECT COUNT(*) AS cnt FROM information_schema.columns
+                   WHERE table_schema = %s AND table_name = 'users' AND column_name = 'discord_id' ''',
+                (DB_CONFIG['db'],))
+    if cur.fetchone()['cnt'] == 0:
+        cur.execute('ALTER TABLE users ADD COLUMN discord_id VARCHAR(64) UNIQUE DEFAULT NULL')
     # Seed default admin user for fresh installs: login admin / admin
     cur.execute('SELECT id FROM users WHERE username = %s', ('admin',))
     if not cur.fetchone():
@@ -423,16 +438,24 @@ def home():
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    discord_pending = session.get('discord_pending')
+
     if request.method == 'POST':
+        if not discord_pending:
+            return redirect(url_for('discord_start'))
+
         username = request.form['username']
         password = request.form['password']
 
         db = get_db()
         try:
             role = 'admin' if username.lower() == 'admin' else 'user'
-            cur = db.execute('INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
-                      (username, hash_password(password), role))
+            cur = db.execute(
+                'INSERT INTO users (username, password, role, discord_id, discord_tag) VALUES (?, ?, ?, ?, ?)',
+                (username, hash_password(password), role,
+                 discord_pending['discord_id'], discord_pending['discord_tag']))
             db.commit()
+            session.pop('discord_pending', None)
             session.permanent = True
             session['user_id'] = cur.lastrowid
             session['user'] = username
@@ -441,7 +464,78 @@ def register():
         except pymysql.IntegrityError:
             flash('Username already exists')
 
-    return render_template('register.html')
+    return render_template('register.html', discord_pending=discord_pending)
+
+@app.route('/register/cancel-discord')
+def register_cancel_discord():
+    session.pop('discord_pending', None)
+    return redirect(url_for('register'))
+
+@app.route('/auth/discord/start')
+def discord_start():
+    state = secrets.token_urlsafe(24)
+    session['oauth_state'] = state
+    params = urlencode({
+        'client_id': DISCORD_CLIENT_ID,
+        'redirect_uri': DISCORD_REDIRECT_URI,
+        'response_type': 'code',
+        'scope': 'identify',
+        'state': state,
+    })
+    return redirect(f'{DISCORD_API_BASE}/oauth2/authorize?{params}')
+
+@app.route('/auth/discord/callback')
+def discord_callback():
+    state = request.args.get('state')
+    if not state or state != session.pop('oauth_state', None):
+        flash('Discord login failed — please try again')
+        return redirect(url_for('register'))
+
+    code = request.args.get('code')
+    if not code:
+        flash('Discord login was cancelled')
+        return redirect(url_for('register'))
+
+    token_res = requests.post(f'{DISCORD_API_BASE}/oauth2/token', data={
+        'client_id': DISCORD_CLIENT_ID,
+        'client_secret': DISCORD_CLIENT_SECRET,
+        'grant_type': 'authorization_code',
+        'code': code,
+        'redirect_uri': DISCORD_REDIRECT_URI,
+    })
+    if not token_res.ok:
+        flash('Could not verify your Discord account — please try again')
+        return redirect(url_for('register'))
+    access_token = token_res.json().get('access_token')
+
+    profile_res = requests.get(f'{DISCORD_API_BASE}/users/@me',
+                                headers={'Authorization': f'Bearer {access_token}'})
+    if not profile_res.ok:
+        flash('Could not verify your Discord account — please try again')
+        return redirect(url_for('register'))
+    profile = profile_res.json()
+
+    discord_id = profile['id']
+    discord_username = profile['username']
+    discriminator = profile.get('discriminator') or '0'
+    discord_tag = f"{discord_username}#{discriminator}" if discriminator != '0' else discord_username
+
+    db = get_db()
+    existing = db.execute('SELECT * FROM users WHERE discord_id = ?', (discord_id,)).fetchone()
+    if existing:
+        session.permanent = True
+        session['user_id'] = existing['id']
+        session['user'] = existing['username']
+        session['role'] = existing['role']
+        flash(f"Welcome back, {existing['username']}!")
+        return redirect(url_for('home'))
+
+    session['discord_pending'] = {
+        'discord_id': discord_id,
+        'discord_username': discord_username,
+        'discord_tag': discord_tag,
+    }
+    return redirect(url_for('register'))
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
